@@ -191,6 +191,8 @@ keyed-протоколе `variables` должны быть `nil`/пустыми,
 **Данные** (`client.CRM`, по project API key):
 
 - `UpsertSubject`, `GetSubject`, `ListSubjectVariables`, `SetSubjectVariables`.
+- `AppendSubjectEvent(ctx, projectID, subjectID, params)` добавляет запись в историю лида от имени установки с правом `crm.write`. Передайте заголовок и стабильный `IdempotencyKey` исходного действия. Повтор с тем же содержимым вернёт исходную запись, изменение содержимого под тем же ключом вернёт HTTP 409. Поля `Details`, `Payload` (JSON-объект) и `OccurredAt` необязательны. Источник записи CRM определяет по OAuth-токену установки.
+- `ListSubjectEvents(ctx, projectID, subjectID, params)` читает записи всех источников по праву `crm.read`, начиная с последних. Для продолжения передайте `NextCursor` в `ListSubjectEventsParams.Cursor`. Пустой курсор завершает обход. `IntegrationID == nil` указывает на запись ядра платформы.
 - `SearchSubjects(ctx, projectID, request)` — фильтр по группам тегов и значениям
   переменных с единой keyset-пагинацией. Это читающий POST: для OAuth нужен
   `crm.read`; тот же метод доступен с user JWT и project API key.

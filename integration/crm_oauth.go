@@ -110,8 +110,10 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 		}
 	}
 	switch method + " " + shape {
-	case "GET subjects/{id}", "GET subjects/{id}/variable-values", "GET subjects/{id}/tags", "GET variable-definitions", "GET variable-definitions/{id}", "GET tags":
+	case "GET subjects/{id}", "GET subjects/{id}/variable-values", "GET subjects/{id}/tags", "GET subjects/{id}/events", "GET variable-definitions", "GET variable-definitions/{id}", "GET tags":
 		return c.read, []int{200}, nil
+	case "POST subjects/{id}/events":
+		return c.write, []int{200, 201}, nil
 	case "PUT subjects/{id}/variable-values", "PATCH variable-definitions/{id}":
 		return c.variables, []int{200}, nil
 	case "POST variable-definitions", "POST integrations/{id}/variable-definitions":
@@ -157,9 +159,9 @@ func (c *crmOAuth) do(ctx context.Context, input httpclient.Request) (*httpclien
 		req.Header.Set("Content-Type", "application/json")
 	}
 	// Reads, including POST search, can refresh a rejected token and replay once.
-	// CRM writes have no durable idempotency receipts and must not be replayed.
+	// Appending an event with a durable idempotency key is also safe to replay.
 	var response *http.Response
-	if client == c.read {
+	if client == c.read || input.Idempotent {
 		response, err = client.DoIdempotent(ctx, req)
 	} else {
 		response, err = client.Do(ctx, req)
