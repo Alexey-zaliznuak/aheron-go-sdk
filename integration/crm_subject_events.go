@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 // OccurredAt is the time of the action; CreatedAt is the time CRM recorded it.
 // IntegrationID is nil for entries written by the platform itself.
 type SubjectEvent struct {
+	Type          string          `json:"type,omitempty"`
 	ID            string          `json:"id"`
 	ProjectID     string          `json:"projectId"`
 	SubjectID     string          `json:"subjectId"`
@@ -32,6 +34,7 @@ type SubjectEvent struct {
 // within this project, subject and writer. An omitted OccurredAt uses server
 // time on the first write. Optional Payload is a JSON object.
 type AppendSubjectEventParams struct {
+	Type           string          `json:"type,omitempty"`
 	IdempotencyKey string          `json:"idempotencyKey"`
 	Title          string          `json:"title"`
 	Details        string          `json:"details,omitempty"`
@@ -51,6 +54,9 @@ func (c *CRMClient) AppendSubjectEvent(ctx context.Context, projectID, subjectID
 	}
 	if strings.TrimSpace(p.IdempotencyKey) == "" || strings.TrimSpace(p.Title) == "" {
 		return SubjectEvent{}, fmt.Errorf("integration: AppendSubjectEvent requires idempotencyKey and title")
+	}
+	if p.Type != "" && !subjectevents.ValidType(p.Type) {
+		return SubjectEvent{}, fmt.Errorf("integration: invalid subject event type")
 	}
 	if len(p.Payload) != 0 && !bytes.HasPrefix(bytes.TrimSpace(p.Payload), []byte("{")) {
 		return SubjectEvent{}, fmt.Errorf("integration: event payload must be a JSON object")

@@ -939,3 +939,6 @@ return 404 for these new routes. No assistant financial tools are added by this 
 ключа и проверяет актуальность ключа при каждом вызове. Проверка скоупов
 остаётся ответственностью API, который принимает ключ.
 
+### Subject event presentation
+
+Declare public metadata in `integration.Manifest.SubjectEvents` with `subjectevents.Definitions`. Types are scoped to the author. Pass the same stable `Type` in `integration.AppendSubjectEventParams`. Omit the declaration to preserve it or publish an explicit empty slice to clear. The catalog application client reads up to 50 distinct authors via `Catalog.GetSubjectEventDefinitions`. A type is optional for older clients. Keep previous definitions while their events remain visible. Never include secrets or tracking parameters in icon URLs.

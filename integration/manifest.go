@@ -17,6 +17,7 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 	"github.com/google/uuid"
 	"io/fs"
 	"path"
@@ -149,6 +150,8 @@ type Quota struct {
 //
 // A zero path means "this integration does not offer that endpoint".
 type Manifest struct {
+	// SubjectEvents describes public event presentation. Nil preserves earlier declarations, an empty slice clears them.
+	SubjectEvents          subjectevents.Definitions
 	CRMVariableDefinitions crmdefinitions.Set
 	Quotas                 []Quota
 
@@ -196,6 +199,7 @@ type Manifest struct {
 // absolute URLs; an endpoint the manifest does not offer is omitted, which the
 // platform reads as "clear it".
 type manifestBody struct {
+	SubjectEvents            *subjectevents.Definitions               `json:"subjectEvents,omitempty"`
 	CRMVariableDefinitions   crmdefinitions.Set                       `json:"crmVariableDefinitions,omitempty"`
 	Quotas                   []Quota                                  `json:"quotas,omitempty"`
 	MCPURL                   string                                   `json:"mcpUrl,omitempty"`
@@ -254,6 +258,13 @@ var validKinds = map[Kind]bool{KindAction: true, KindTrigger: true, KindSubflow:
 // baseURL. It reports the first problem it finds; every check is cheap and
 // local, so a broken manifest is caught before the request is signed.
 func (m Manifest) resolve(baseURL string) (manifestBody, error) {
+	var events *subjectevents.Definitions
+	if m.SubjectEvents != nil {
+		if err := m.SubjectEvents.Validate(); err != nil {
+			return manifestBody{}, err
+		}
+		events = &m.SubjectEvents
+	}
 	if err := m.CRMVariableDefinitions.Validate(); err != nil {
 		return manifestBody{}, err
 	}
@@ -417,6 +428,7 @@ func (m Manifest) resolve(baseURL string) (manifestBody, error) {
 	}
 
 	return manifestBody{
+		SubjectEvents:          events,
 		CRMVariableDefinitions: m.CRMVariableDefinitions,
 		Quotas:                 m.Quotas,
 		ImportCopyFileURL:      importFileURL, ResourceValuesURL: resourceURL, PrepareCopyURL: prepareURL, ValidateCopySettingsURL: validateURL, ResourceSources: m.ResourceSources,

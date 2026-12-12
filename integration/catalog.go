@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 	"github.com/google/uuid"
 	"math/rand/v2"
 	"net/http"
@@ -207,4 +208,39 @@ func (c *CatalogClient) readQuota(ctx context.Context, key, value string) (Quota
 	}
 	err := c.oauth.call(ctx, http.MethodGet, "/integrations/self/quotas?"+url.Values{key: {value}}.Encode(), nil, &out)
 	return out, err
+}
+
+const eventDefinitionsPath = "/integrations/self/subject-event-definitions"
+
+// GetSubjectEventDefinitions fetches only public presentation metadata in one
+// call. Missing authors have no declarations. No installation secrets are read.
+func (c *CatalogClient) GetSubjectEventDefinitions(ctx context.Context, ids []string) (map[string]subjectevents.Definitions, error) {
+	if len(ids) == 0 {
+		return map[string]subjectevents.Definitions{}, nil
+	}
+	if c.oauth == nil || len(ids) > subjectevents.MaxAuthors {
+		return nil, fmt.Errorf("integration: catalog OAuth and at most %d authors required", subjectevents.MaxAuthors)
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		u, err := uuid.Parse(id)
+		if err != nil || u == uuid.Nil || id != u.String() || seen[id] {
+			return nil, fmt.Errorf("integration: invalid or duplicate author")
+		}
+		seen[id] = true
+	}
+	body, err := json.Marshal(map[string][]string{"integrationIds": ids})
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]subjectevents.Definitions
+	if err := c.oauth.call(ctx, http.MethodPost, eventDefinitionsPath, body, &out); err != nil {
+		return nil, err
+	}
+	for id, ds := range out {
+		if !seen[id] || ds.Validate() != nil {
+			return nil, errApplicationOAuthResponse
+		}
+	}
+	return out, nil
 }

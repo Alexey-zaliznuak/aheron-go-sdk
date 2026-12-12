@@ -174,3 +174,22 @@ func TestApplicationOAuthCoexistsWithProjectLinks(t *testing.T) {
 		t.Fatal("unexpected I/O")
 	}
 }
+
+func TestEventCatalog(t *testing.T) {
+	c := applicationSDKFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/oauth/token" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "aho_app_" + base64.RawURLEncoding.EncodeToString(make([]byte, 32)), "token_type": "Bearer", "expires_in": 300})
+			return
+		}
+		var input struct{ IntegrationIDs []string }
+		if r.Method != "POST" || r.URL.Path != "/api"+eventDefinitionsPath || r.Header.Get("Authorization") == "" || json.NewDecoder(r.Body).Decode(&input) != nil || len(input.IntegrationIDs) != 1 || input.IntegrationIDs[0] != linksOAuthInstall {
+			t.Error("wrong request")
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{linksOAuthInstall: []map[string]string{{"type": "x", "iconUrl": "https://example.org/i.svg"}}})
+	})
+	out, err := c.Catalog.GetSubjectEventDefinitions(context.Background(), []string{linksOAuthInstall})
+	if err != nil || len(out[linksOAuthInstall]) != 1 {
+		t.Fatalf("%v %v", err, out)
+	}
+}
