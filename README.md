@@ -191,8 +191,9 @@ keyed-протоколе `variables` должны быть `nil`/пустыми,
 **Данные** (`client.CRM`, по project API key):
 
 - `UpsertSubject`, `GetSubject`, `ListSubjectVariables`, `SetSubjectVariables`.
-- `AppendSubjectEvent(ctx, projectID, subjectID, params)` добавляет запись в историю лида от имени установки с правом `crm.write`. Передайте заголовок и стабильный `IdempotencyKey` исходного действия. Повтор с тем же содержимым вернёт исходную запись, изменение содержимого под тем же ключом вернёт HTTP 409. Поля `Details`, `Payload` (JSON-объект) и `OccurredAt` необязательны. Источник записи CRM определяет по OAuth-токену установки.
-- `ListSubjectEvents(ctx, projectID, subjectID, params)` читает записи всех источников по праву `crm.read`, начиная с последних. Для продолжения передайте `NextCursor` в `ListSubjectEventsParams.Cursor`. Пустой курсор завершает обход. `IntegrationID == nil` указывает на запись ядра платформы.
+- `AppendSubjectEvent(ctx, projectID, subjectID, params)` добавляет запись в историю лида через OAuth установки или ключ проекта с правом `crm.write`. Передайте заголовок и стабильный `IdempotencyKey` исходного действия. Повтор с тем же содержимым от того же автора вернёт исходную запись. Изменение содержимого под тем же ключом повтора вернёт HTTP 409. У каждого API-ключа своё пространство повторов. Поля `Type`, `Details`, `Payload` (JSON-объект), `OccurredAt`, `Icon` и `IconURL` необязательны.
+- `ListSubjectEventIcons(ctx)` возвращает открытый словарь адресов по именам `subjectevents.Icon` без отправки токена. Предварительно запрашивать его для записи не нужно.
+- `ListSubjectEvents(ctx, projectID, subjectID, params)` читает записи всех источников по праву `crm.read`, начиная с последних. Для продолжения передайте `NextCursor` в `ListSubjectEventsParams.Cursor`. Пустой курсор завершает обход. Поле `Source` указывает на интеграцию (`integration`), ключ проекта (`project`) или ядро (`platform`). Только у интеграции заполнен `IntegrationID`.
 - `SearchSubjects(ctx, projectID, request)` — фильтр по группам тегов и значениям
   переменных с единой keyset-пагинацией. Это читающий POST: для OAuth нужен
   `crm.read`; тот же метод доступен с user JWT и project API key.
@@ -941,4 +942,21 @@ return 404 for these new routes. No assistant financial tools are added by this 
 
 ### Subject event presentation
 
-Declare public metadata in `integration.Manifest.SubjectEvents` with `subjectevents.Definitions`. Types are scoped to the author. Pass the same stable `Type` in `integration.AppendSubjectEventParams`. Omit the declaration to preserve it or publish an explicit empty slice to clear. The catalog application client reads up to 50 distinct authors via `Catalog.GetSubjectEventDefinitions`. A type is optional for older clients. Keep previous definitions while their events remain visible. Never include secrets or tracking parameters in icon URLs.
+Declare public metadata in `integration.Manifest.SubjectEvents` with `subjectevents.Definitions`. Types are scoped to the author. Pass the same stable `Type` in `integration.AppendSubjectEventParams`. Omit the declaration to preserve it or publish an explicit empty slice to clear. The catalog application client reads up to 50 distinct authors via `Catalog.GetSubjectEventDefinitions`. A type is optional. Keep previous definitions while their events remain visible. Never include secrets or tracking parameters in icon URLs.
+
+### Custom events without a manifest
+
+Use the `integration` and `subjectevents` packages from this module. The client can write a history entry using a project API key with `crm.write`.
+
+```go
+client, err := integration.New(integration.Config{APIKey: projectKey})
+if err != nil {
+    return err
+}
+event, err := client.CRM.AppendSubjectEvent(ctx, projectID, subjectID, integration.AppendSubjectEventParams{
+    Title: "Начислены бонусы", Details: "500 баллов",
+    IdempotencyKey: "bonus:order-123", Icon: subjectevents.IconMoney,
+})
+```
+
+Choose `IconInfo`, `IconWarn`, `IconError`, `IconSettings` or `IconMoney` from `subjectevents`. Alternatively, set only `IconURL` to an HTTPS image URL (up to 1024 bytes, no credentials or fragment). The browser loads this image directly. Both inputs together are invalid. When omitted, project writes use `info` and installation writes use their declared presentation. A built-in icon returns both its name and its resolved URL. Replay the original input on a timeout.

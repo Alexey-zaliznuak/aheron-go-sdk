@@ -5,49 +5,56 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/Alexey-zaliznuak/aheron-go-sdk/internal/httpclient"
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 )
 
 // SubjectEvent is an immutable entry in a CRM subject's history.
 // OccurredAt is the time of the action; CreatedAt is the time CRM recorded it.
-// IntegrationID is nil for entries written by the platform itself.
+// Source is "integration", "project" (project API key) or "platform".
+// Older servers omit source and only return integrationId.
 type SubjectEvent struct {
-	Type          string          `json:"type,omitempty"`
-	ID            string          `json:"id"`
-	ProjectID     string          `json:"projectId"`
-	SubjectID     string          `json:"subjectId"`
-	IntegrationID *string         `json:"integrationId"`
-	Title         string          `json:"title"`
-	Details       string          `json:"details"`
-	Payload       json.RawMessage `json:"payload"`
-	OccurredAt    time.Time       `json:"occurredAt"`
-	CreatedAt     time.Time       `json:"createdAt"`
+	Source        string             `json:"source,omitempty"`
+	Icon          subjectevents.Icon `json:"icon,omitempty"`
+	IconURL       string             `json:"iconUrl,omitempty"`
+	Type          string             `json:"type,omitempty"`
+	ID            string             `json:"id"`
+	ProjectID     string             `json:"projectId"`
+	SubjectID     string             `json:"subjectId"`
+	IntegrationID *string            `json:"integrationId"`
+	Title         string             `json:"title"`
+	Details       string             `json:"details"`
+	Payload       json.RawMessage    `json:"payload"`
+	OccurredAt    time.Time          `json:"occurredAt"`
+	CreatedAt     time.Time          `json:"createdAt"`
 }
 
 // AppendSubjectEventParams identifies one action by a stable IdempotencyKey
 // within this project, subject and writer. An omitted OccurredAt uses server
 // time on the first write. Optional Payload is a JSON object.
 type AppendSubjectEventParams struct {
-	Type           string          `json:"type,omitempty"`
-	IdempotencyKey string          `json:"idempotencyKey"`
-	Title          string          `json:"title"`
-	Details        string          `json:"details,omitempty"`
-	Payload        json.RawMessage `json:"payload,omitempty"`
-	OccurredAt     *time.Time      `json:"occurredAt,omitempty"`
+	// Choose a built-in icon OR an HTTPS URL. Omit both to use the author's defaults.
+	Icon           subjectevents.Icon `json:"icon,omitempty"`
+	IconURL        string             `json:"iconUrl,omitempty"`
+	Type           string             `json:"type,omitempty"`
+	IdempotencyKey string             `json:"idempotencyKey"`
+	Title          string             `json:"title"`
+	Details        string             `json:"details,omitempty"`
+	Payload        json.RawMessage    `json:"payload,omitempty"`
+	OccurredAt     *time.Time         `json:"occurredAt,omitempty"`
 }
 
-// AppendSubjectEvent writes an installation-authored event with crm.write.
+// AppendSubjectEvent uses installation OAuth or a project API key with crm.write.
 // Retry an unknown outcome with the same key and content to obtain the original
 // record. Reusing the key with different content returns HTTP 409.
 func (c *CRMClient) AppendSubjectEvent(ctx context.Context, projectID, subjectID string, p AppendSubjectEventParams) (SubjectEvent, error) {
-	if c.oauth == nil {
-		return SubjectEvent{}, fmt.Errorf("integration: AppendSubjectEvent requires installation OAuth")
+	if c.user != nil || (c.oauth == nil && c.apiKey == "") {
+		return SubjectEvent{}, fmt.Errorf("integration: AppendSubjectEvent requires installation OAuth or a project API key")
 	}
 	if !integrationOAuthUUID(projectID) || !integrationOAuthUUID(subjectID) {
 		return SubjectEvent{}, fmt.Errorf("integration: AppendSubjectEvent requires UUID projectID and subjectID")
@@ -58,6 +65,9 @@ func (c *CRMClient) AppendSubjectEvent(ctx context.Context, projectID, subjectID
 	if p.Type != "" && !subjectevents.ValidType(p.Type) {
 		return SubjectEvent{}, fmt.Errorf("integration: invalid subject event type")
 	}
+	if !subjectevents.ValidIconChoice(p.Icon, p.IconURL) {
+		return SubjectEvent{}, fmt.Errorf("integration: specify one known icon or a valid HTTPS iconUrl")
+	}
 	if len(p.Payload) != 0 && !bytes.HasPrefix(bytes.TrimSpace(p.Payload), []byte("{")) {
 		return SubjectEvent{}, fmt.Errorf("integration: event payload must be a JSON object")
 	}
@@ -65,10 +75,13 @@ func (c *CRMClient) AppendSubjectEvent(ctx context.Context, projectID, subjectID
 	if err != nil {
 		return SubjectEvent{}, fmt.Errorf("integration: marshal subject event: %w", err)
 	}
-	resp, err := c.oauth.do(ctx, httpclient.Request{
-		Method: http.MethodPost, Path: "/projects/" + projectID + "/subjects/" + subjectID + "/events",
-		Body: body, Idempotent: true,
-	})
+	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/subjects/"+subjectID+"/events", nil, body, true)
+	if err != nil {
+		return SubjectEvent{}, err
+	}
+	// Installation OAuth also allows an idempotent retry after token rejection.
+	req.Idempotent = true
+	resp, err := c.do(ctx, req)
 	if err != nil {
 		return SubjectEvent{}, err
 	}
@@ -76,10 +89,30 @@ func (c *CRMClient) AppendSubjectEvent(ctx context.Context, projectID, subjectID
 	if err := json.Unmarshal(resp.Body, &event); err != nil {
 		return SubjectEvent{}, c.decodeError("subject event", err)
 	}
-	if event.ID == "" || event.ProjectID != projectID || event.SubjectID != subjectID || event.IntegrationID == nil {
+	if event.ID == "" || event.ProjectID != projectID || event.SubjectID != subjectID ||
+		(c.oauth != nil && (event.IntegrationID == nil || (event.Source != "" && event.Source != "integration"))) ||
+		(c.oauth == nil && (event.IntegrationID != nil || event.Source != "project")) {
 		return SubjectEvent{}, errCRMOAuthResponse
 	}
 	return event, nil
+}
+
+// ListSubjectEventIcons reads the public dictionary without sending credentials.
+func (c *CRMClient) ListSubjectEventIcons(ctx context.Context) (map[subjectevents.Icon]string, error) {
+	resp, err := c.http.Do(ctx, httpclient.Request{Method: http.MethodGet, Path: "/subject-event-icons", Idempotent: true})
+	if err != nil {
+		return nil, err
+	}
+	var result map[subjectevents.Icon]string
+	if err := json.Unmarshal(resp.Body, &result); err != nil {
+		return nil, c.decodeError("subject event icons", err)
+	}
+	for _, name := range subjectevents.Icons() {
+		if !subjectevents.ValidIconURL(result[name]) {
+			return nil, fmt.Errorf("integration: missing or invalid event icon %q", name)
+		}
+	}
+	return result, nil
 }
 
 // ListSubjectEventsParams selects the next page of events. A zero Limit uses

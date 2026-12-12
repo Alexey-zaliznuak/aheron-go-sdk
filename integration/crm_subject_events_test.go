@@ -5,9 +5,12 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
 )
 
 func TestCRMOAuthSubjectEventsInstallationAndPagination(t *testing.T) {
@@ -98,6 +101,9 @@ func TestCRMOAuthSubjectEventInvalidRequestMakesNoNetworkCall(t *testing.T) {
 		w.WriteHeader(http.StatusBadRequest)
 	})
 	for _, input := range []AppendSubjectEventParams{
+		{Title: "title", IdempotencyKey: "key", Icon: "hazard"},
+		{Title: "title", IdempotencyKey: "key", IconURL: "http://cdn.test/test.svg"},
+		{Title: "title", IdempotencyKey: "key", Icon: subjectevents.IconMoney, IconURL: "https://cdn.test/test.svg"},
 		{Title: "title"},
 		{IdempotencyKey: "key"},
 		{Title: "title", IdempotencyKey: "key", Payload: json.RawMessage(`[]`)},
@@ -115,8 +121,57 @@ func TestCRMOAuthSubjectEventInvalidRequestMakesNoNetworkCall(t *testing.T) {
 	if _, err := client.ListSubjectEvents(t.Context(), crmOAuthProject, crmOAuthSubject, ListSubjectEventsParams{Limit: 101}); err == nil {
 		t.Error("bad limit accepted")
 	}
-	keyClient := &CRMClient{apiKey: "project-key"}
-	if _, err := keyClient.AppendSubjectEvent(t.Context(), crmOAuthProject, crmOAuthSubject, AppendSubjectEventParams{Title: "title", IdempotencyKey: "key"}); err == nil {
-		t.Error("project key accepted for append")
+	for _, invalid := range []*CRMClient{{}, {user: &crmUser{}}} {
+		if _, err := invalid.AppendSubjectEvent(t.Context(), crmOAuthProject, crmOAuthSubject, AppendSubjectEventParams{Title: "title", IdempotencyKey: "key"}); err == nil {
+			t.Error("unattributed write accepted")
+		}
+	}
+}
+
+func TestProjectKeyEventIcons(t *testing.T) {
+	icons := map[subjectevents.Icon]string{}
+	for _, name := range subjectevents.Icons() {
+		icons[name] = "https://static.example.org/" + string(name) + ".svg"
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "GET" && r.URL.Path == "/api/crm/subject-event-icons" {
+			if r.Header.Get("Authorization") != "" {
+				t.Error("credential sent to public endpoint")
+			}
+			_ = json.NewEncoder(w).Encode(icons)
+			return
+		}
+		if r.Method != "POST" || r.URL.Path != "/api/crm/projects/"+crmOAuthProject+"/subjects/"+crmOAuthSubject+"/events" || r.Header.Get("Authorization") != "Bearer project-key" {
+			t.Error("unexpected append request")
+		}
+		var input AppendSubjectEventParams
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		url := input.IconURL
+		if input.Icon != "" {
+			url = icons[input.Icon]
+		}
+		w.WriteHeader(201)
+		_ = json.NewEncoder(w).Encode(SubjectEvent{ID: crmOAuthInstallationEventID, ProjectID: crmOAuthProject, SubjectID: crmOAuthSubject, Source: "project", Icon: input.Icon, IconURL: url})
+	}))
+	defer srv.Close()
+	client, err := New(Config{APIKey: "project-key", CRMURL: srv.URL + "/api/crm"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := client.CRM.ListSubjectEventIcons(t.Context())
+	if err != nil || got[subjectevents.IconMoney] != icons[subjectevents.IconMoney] {
+		t.Fatal(got, err)
+	}
+	for _, in := range []AppendSubjectEventParams{
+		{Title: "Paid", IdempotencyKey: "a", Icon: subjectevents.IconMoney},
+		{Title: "Note", IdempotencyKey: "b", IconURL: "https://cdn.test/note.png"},
+	} {
+		e, err := client.CRM.AppendSubjectEvent(t.Context(), crmOAuthProject, crmOAuthSubject, in)
+		if err != nil || e.Source != "project" || e.Icon != in.Icon || e.IconURL != in.IconURL+icons[in.Icon] {
+			t.Fatal(e, err)
+		}
 	}
 }
