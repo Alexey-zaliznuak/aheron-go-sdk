@@ -20,11 +20,16 @@ module github.com/Alexey-zaliznuak/aheron-go-sdk/ydb
 go 1.25.0
 
 require (
-	github.com/Alexey-zaliznuak/aheron-go-sdk v0.75.0
+	github.com/Alexey-zaliznuak/aheron-go-sdk v0.83.0
 	github.com/google/uuid v1.6.0
 	github.com/ydb-platform/ydb-go-genproto v0.0.0-20260810122915-65bfd5c4b705
 	github.com/ydb-platform/ydb-go-sdk/v3 v3.150.1
 	github.com/ydb-platform/ydb-go-yc v0.12.4
+)
+
+require (
+	github.com/go-resty/resty/v2 v2.17.2 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2 // indirect
 )
 
 require (
