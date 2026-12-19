@@ -960,3 +960,18 @@ event, err := client.CRM.AppendSubjectEvent(ctx, projectID, subjectID, integrati
 ```
 
 Choose `IconInfo`, `IconWarn`, `IconError`, `IconSettings` or `IconMoney` from `subjectevents`. Alternatively, set only `IconURL` to an HTTPS image URL (up to 1024 bytes, no credentials or fragment). The browser loads this image directly. Both inputs together are invalid. When omitted, project writes use `info` and installation writes use their declared presentation. A built-in icon returns both its name and its resolved URL. Replay the original input on a timeout.
+
+### Integration quota usage
+
+After catalog sync resolve owned quota IDs with `Catalog.QuotaByName`. Use one
+`Catalog.NewQuotaMeter()` per process. Pass the platform project UUID and current
+installation UUID in `integration.QuotaScope`. Call `Blocked(ctx, scope, quotaID)`
+before work that requires suspension and decide explicitly how to handle outages.
+Call `Add(scope, quotaID, units)` only for billable work. Units are positive integers.
+Counters are grouped by installation, quota and second. `Run(ctx, onError)` sends
+every ten seconds using catalog application OAuth. Stop producers, join Run, then
+call `Flush` with a separate bounded shutdown context. The buffer is volatile
+(65,536 samples). Handle Add and Flush errors. Transient retries reuse batch IDs.
+A rejected scope or invalid payload (400/403/404/409) is discarded and reported.
+Availability is cached for five seconds. The gateway must support both
+POST /api/integrations/self/quotas/usage and /api/integrations/self/quotas/availability.
