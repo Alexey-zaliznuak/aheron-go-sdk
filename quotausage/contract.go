@@ -33,11 +33,18 @@ type QuotaSample struct {
 // QuotaBatch is immutable across attempts, including after an ambiguous response.
 type QuotaBatch struct {
 	QuotaScope
-	BatchID string        `json:"batchId"`
-	Samples []QuotaSample `json:"samples"`
+	BatchID string         `json:"batchId"`
+	Samples []QuotaSample  `json:"samples,omitempty"`
+	Storage *StorageWindow `json:"storage,omitempty"`
 }
 
 func (b QuotaBatch) Validate() error {
+	if b.Storage != nil {
+		if !b.Valid() || len(b.Samples) != 0 || !b.Storage.Valid() || b.BatchID != b.Storage.BatchID(b.ProjectID) {
+			return errors.New("integration: invalid storage window")
+		}
+		return nil
+	}
 	if !b.Valid() || !ValidUUID(b.BatchID) || len(b.Samples) == 0 || len(b.Samples) > MaxSamples {
 		return errors.New("integration: invalid quota batch")
 	}

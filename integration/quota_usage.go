@@ -265,3 +265,9 @@ func (m *QuotaMeter) Flush(ctx context.Context) error {
 	}
 	return nil
 }
+
+// ReportStorageUsage reports one closed UTC hour. Requires an explicitly
+// trusted installation. Retry exactly the same window on ambiguous failures.
+func (c *CatalogClient) ReportStorageUsage(ctx context.Context, scope QuotaScope, window quotausage.StorageWindow) error {
+	return c.ReportQuotaUsage(ctx, QuotaBatch{QuotaScope: scope, BatchID: window.BatchID(scope.ProjectID), Storage: &window})
+}

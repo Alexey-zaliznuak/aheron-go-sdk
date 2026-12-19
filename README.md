@@ -975,3 +975,11 @@ call `Flush` with a separate bounded shutdown context. The buffer is volatile
 A rejected scope or invalid payload (400/403/404/409) is discarded and reported.
 Availability is cached for five seconds. The gateway must support both
 POST /api/integrations/self/quotas/usage and /api/integrations/self/quotas/availability.
+
+## Storage occupancy
+
+Use `CatalogClient.ReportStorageUsage` for a trusted installation with an
+immutable UTC hour and shard. Its receipt uses the same OAuth usage route.
+The billing service authorizes storage producers separately. Send decimal
+byte-seconds, Unix seconds aligned to the hour and shard 0–63. Retry the
+identical window until acknowledged. Do not mix it with event counters.
