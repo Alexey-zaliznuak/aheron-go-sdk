@@ -22,18 +22,20 @@ type BillingQuota struct {
 
 type BillingPlanQuota struct {
 	QuotaID       string `json:"quotaId"`
+	AllowPurchase bool   `json:"allowPurchase"`
 	IncludedUnits string `json:"includedUnits"`
 }
 
 type BillingPlan struct {
-	ID                string             `json:"id"`
-	Name              string             `json:"name"`
-	MonthlyPriceMinor int64              `json:"monthlyPriceMinor"`
-	Discount3         int                `json:"discount3"`
-	Discount6         int                `json:"discount6"`
-	Discount12        int                `json:"discount12"`
-	IsDefault         bool               `json:"isDefault"`
-	Quotas            []BillingPlanQuota `json:"quotas"`
+	ID                    string             `json:"id"`
+	Name                  string             `json:"name"`
+	MonthlyPriceMinor     int64              `json:"monthlyPriceMinor"`
+	PurchaseMarkupPercent int32              `json:"purchaseMarkupPercent"`
+	Discount3             int                `json:"discount3"`
+	Discount6             int                `json:"discount6"`
+	Discount12            int                `json:"discount12"`
+	IsDefault             bool               `json:"isDefault"`
+	Quotas                []BillingPlanQuota `json:"quotas"`
 }
 
 // Quotas reads system quotas when integrationID is empty, or one integration's quotas.
