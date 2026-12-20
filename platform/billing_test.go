@@ -18,7 +18,7 @@ func TestBillingCatalog(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/api/billing/plans":
-			_, _ = w.Write([]byte(`[{"id":"plan","purchaseMarkupPercent":25,"quotas":[{"allowPurchase":true,"quotaId":"quota","includedUnits":"9007199254740990.000001"}]}]`))
+			_, _ = w.Write([]byte(`[{"id":"plan","displayBenefit":45,"purchaseMarkupPercent":25,"quotas":[{"allowPurchase":true,"quotaId":"quota","includedUnits":"9007199254740990.000001"}]}]`))
 		case "/api/billing/quotas":
 			if calls == 3 && r.URL.Query().Get("integrationId") != projectID {
 				t.Error("missing integration selector")
@@ -35,7 +35,7 @@ func TestBillingCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	plans, err := c.Billing.Plans(context.Background())
-	if err != nil || plans[0].PurchaseMarkupPercent != 25 || !plans[0].Quotas[0].AllowPurchase || plans[0].Quotas[0].IncludedUnits != "9007199254740990.000001" {
+	if err != nil || plans[0].DisplayBenefit == nil || *plans[0].DisplayBenefit != 45 || plans[0].PurchaseMarkupPercent != 25 || !plans[0].Quotas[0].AllowPurchase || plans[0].Quotas[0].IncludedUnits != "9007199254740990.000001" {
 		t.Fatal(plans, err)
 	}
 	q, err := c.Billing.Quotas(context.Background(), "")

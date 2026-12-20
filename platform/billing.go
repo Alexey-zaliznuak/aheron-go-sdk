@@ -30,6 +30,7 @@ type BillingPlan struct {
 	ID                    string             `json:"id"`
 	Name                  string             `json:"name"`
 	MonthlyPriceMinor     int64              `json:"monthlyPriceMinor"`
+	DisplayBenefit        *int32             `json:"displayBenefit"`
 	PurchaseMarkupPercent int32              `json:"purchaseMarkupPercent"`
 	Discount3             int                `json:"discount3"`
 	Discount6             int                `json:"discount6"`
