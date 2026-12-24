@@ -247,6 +247,33 @@ func (c *FilesClient) Get(ctx context.Context, fileID string) (File, error) {
 	return c.decodeFile(resp.Body)
 }
 
+// CopyToNamespace creates a separate project file reference to immutable content.
+func (c *FilesClient) CopyToNamespace(ctx context.Context, fileID, targetNamespace string) (File, error) {
+	if !integrationOAuthUUID(fileID) || targetNamespace == "" {
+		return File{}, fmt.Errorf("integration: invalid file copy")
+	}
+	body, err := json.Marshal(map[string]string{"targetNamespace": targetNamespace})
+	if err != nil {
+		return File{}, err
+	}
+	req, err := c.bearerRequest(http.MethodPost, "/files/"+fileID+"/copy", nil, body, false)
+	if err != nil {
+		return File{}, err
+	}
+	res, err := c.do(ctx, req)
+	if err != nil {
+		return File{}, err
+	}
+	f, err := c.decodeFile(res.Body)
+	if err != nil {
+		return File{}, err
+	}
+	if !integrationOAuthUUID(f.ID) || f.ID == fileID || f.Namespace != targetNamespace {
+		return File{}, fmt.Errorf("integration: invalid copy response")
+	}
+	return f, nil
+}
+
 // Rename updates a file's display name.
 func (c *FilesClient) Rename(ctx context.Context, fileID, name string) (File, error) {
 	if fileID == "" || name == "" {

@@ -79,7 +79,7 @@ func (c *filesOAuth) operation(req httpclient.Request) (*integrationoauth.Client
 	switch req.Method + " " + shape {
 	case "GET /files", "GET /files/{id}", "GET /usage":
 		return c.read, []int{200}, nil
-	case "POST /files":
+	case "POST /files", "POST /files/{id}/copy":
 		return c.write, []int{201}, nil
 	case "POST /files/upload-url", "POST /files/purge", "POST /files/{id}/content", "PATCH /files/{id}", "DELETE /files/{id}":
 		return c.write, []int{200}, nil
