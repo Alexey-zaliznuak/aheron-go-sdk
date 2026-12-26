@@ -83,6 +83,9 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "search" && method == http.MethodPost {
 		return c.read, []int{200}, nil
 	}
+	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "ensure-identities" && method == http.MethodPost {
+		return c.writeVariables, []int{200}, nil
+	}
 	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "upsert" && method == http.MethodPost {
 		var body upsertSubjectBody
 		if json.Unmarshal(req.Body, &body) != nil {
