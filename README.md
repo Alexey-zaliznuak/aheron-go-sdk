@@ -983,3 +983,8 @@ immutable UTC hour and shard. Its receipt uses the same OAuth usage route.
 The billing service authorizes storage producers separately. Send decimal
 byte-seconds, Unix seconds aligned to the hour and shard 0–63. Retry the
 identical window until acknowledged. Do not mix it with event counters.
+
+CRM.EnsureSubjectIdentities sends 1–128 distinct keys in one project and namespace.
+Existing subjects keep their names. The oldest match wins. Optional array union and
+prefix + subject ID writes share the transaction. Retry the identical batch after
+unknown outcomes. Requires CRM ensure-identities v1, crm.write and variables.write.
