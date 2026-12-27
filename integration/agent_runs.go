@@ -38,10 +38,13 @@ type AgentMessage struct {
 	FileIDs []string `json:"fileIds,omitempty"`
 }
 type AgentRunInput struct {
-	GroupID        string         `json:"groupId"`
-	ConversationID string         `json:"conversationId,omitempty"`
-	RequestID      string         `json:"requestId"`
-	Messages       []AgentMessage `json:"messages"`
+	Instruction       string            `json:"instruction,omitempty"`
+	InstructionValues map[string]string `json:"instructionValues,omitempty"`
+	Exits             []AgentExit       `json:"exits,omitempty"`
+	GroupID           string            `json:"groupId"`
+	ConversationID    string            `json:"conversationId,omitempty"`
+	RequestID         string            `json:"requestId"`
+	Messages          []AgentMessage    `json:"messages"`
 }
 type AgentReply struct {
 	Text    string   `json:"text,omitempty"`
@@ -49,6 +52,7 @@ type AgentReply struct {
 }
 type AgentResult struct {
 	Messages []AgentReply `json:"messages"`
+	Finish   *AgentFinish `json:"finish,omitempty"`
 }
 type AgentRun struct {
 	RunID     string       `json:"runId"`
@@ -102,6 +106,9 @@ func (c *AgentClient) Groups(ctx context.Context) ([]AgentGroup, error) {
 
 // Start reuses requestId as runId. Retry only with identical input.
 func (c *AgentClient) Start(ctx context.Context, in AgentRunInput) (AgentRun, error) {
+	if ValidateAgentExits(in.Exits) != nil || len(in.InstructionValues) > 0 && strings.TrimSpace(in.Instruction) == "" {
+		return AgentRun{}, integrationoauth.ErrRequest
+	}
 	if !integrationOAuthUUID(in.GroupID) || !integrationOAuthUUID(in.RequestID) || in.ConversationID != "" && !integrationOAuthUUID(in.ConversationID) || len(in.Messages) == 0 {
 		return AgentRun{}, integrationoauth.ErrRequest
 	}
@@ -131,7 +138,10 @@ func (c *AgentClient) run(ctx context.Context, method, path, id string, body []b
 			return AgentRun{}, errAgentResponse
 		}
 	case "completed":
-		if out.Result == nil || len(out.Result.Messages) == 0 {
+		if out.Result == nil || (len(out.Result.Messages) == 0 && out.Result.Finish == nil) {
+			return AgentRun{}, errAgentResponse
+		}
+		if f := out.Result.Finish; f != nil && (!agentIdentifier.MatchString(f.Output) || f.Parameters == nil || len(out.Result.Messages) > 0) {
 			return AgentRun{}, errAgentResponse
 		}
 		for _, m := range out.Result.Messages {
