@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Alexey-zaliznuak/aheron-go-sdk/integrationoauth"
 )
@@ -38,6 +39,8 @@ type AgentMessage struct {
 	FileIDs []string `json:"fileIds,omitempty"`
 }
 type AgentRunInput struct {
+	AllowWake         bool              `json:"allowWake,omitempty"`
+	Resume            *AgentResume      `json:"resume,omitempty"`
 	Instruction       string            `json:"instruction,omitempty"`
 	InstructionValues map[string]string `json:"instructionValues,omitempty"`
 	Exits             []AgentExit       `json:"exits,omitempty"`
@@ -46,11 +49,38 @@ type AgentRunInput struct {
 	RequestID         string            `json:"requestId"`
 	Messages          []AgentMessage    `json:"messages"`
 }
+
+// AgentResume references the previous completed run in the same conversation.
+// The caller consumes its wake exactly once, either on time or on new input.
+type AgentResume struct {
+	RunID   string `json:"runId"`
+	Trigger string `json:"trigger"` // timer or message
+}
+
+func (r *AgentResume) Valid(allow bool, conversationID, requestID string) bool {
+	if !allow {
+		return r == nil
+	}
+	if !integrationOAuthUUID(conversationID) {
+		return false
+	}
+	return r == nil || (integrationOAuthUUID(r.RunID) && r.RunID != requestID && (r.Trigger == "timer" || r.Trigger == "message"))
+}
+
+// AgentWake schedules one continuation. Use RequestID for the timer run only.
+// Do not reconstruct the provider request from the conversation.
+type AgentWake struct {
+	RequestID string    `json:"requestId"`
+	At        time.Time `json:"at"`
+}
+
 type AgentReply struct {
 	Text    string   `json:"text,omitempty"`
 	FileIDs []string `json:"fileIds,omitempty"`
 }
 type AgentResult struct {
+	Wake     *AgentWake   `json:"wake,omitempty"`
+	Silent   bool         `json:"silent,omitempty"`
 	Messages []AgentReply `json:"messages"`
 	Finish   *AgentFinish `json:"finish,omitempty"`
 }
@@ -106,6 +136,9 @@ func (c *AgentClient) Groups(ctx context.Context) ([]AgentGroup, error) {
 
 // Start reuses requestId as runId. Retry only with identical input.
 func (c *AgentClient) Start(ctx context.Context, in AgentRunInput) (AgentRun, error) {
+	if !in.Resume.Valid(in.AllowWake, in.ConversationID, in.RequestID) {
+		return AgentRun{}, integrationoauth.ErrRequest
+	}
 	if ValidateAgentExits(in.Exits) != nil || len(in.InstructionValues) > 0 && strings.TrimSpace(in.Instruction) == "" {
 		return AgentRun{}, integrationoauth.ErrRequest
 	}
@@ -138,10 +171,7 @@ func (c *AgentClient) run(ctx context.Context, method, path, id string, body []b
 			return AgentRun{}, errAgentResponse
 		}
 	case "completed":
-		if out.Result == nil || (len(out.Result.Messages) == 0 && out.Result.Finish == nil) {
-			return AgentRun{}, errAgentResponse
-		}
-		if f := out.Result.Finish; f != nil && (!agentIdentifier.MatchString(f.Output) || f.Parameters == nil || len(out.Result.Messages) > 0) {
+		if !out.Result.validOutcome(id) {
 			return AgentRun{}, errAgentResponse
 		}
 		for _, m := range out.Result.Messages {
@@ -158,4 +188,20 @@ func (c *AgentClient) run(ctx context.Context, method, path, id string, body []b
 		return AgentRun{}, errAgentResponse
 	}
 	return out, nil
+}
+
+func (r *AgentResult) validOutcome(id string) bool {
+	if r == nil {
+		return false
+	}
+	if f := r.Finish; f != nil {
+		return agentIdentifier.MatchString(f.Output) && f.Parameters != nil && len(r.Messages) == 0 && r.Wake == nil && !r.Silent
+	}
+	if r.Silent {
+		return len(r.Messages) == 0 && r.Wake == nil
+	}
+	if w := r.Wake; w != nil {
+		return integrationOAuthUUID(w.RequestID) && w.RequestID != id && !w.At.IsZero()
+	}
+	return len(r.Messages) > 0
 }

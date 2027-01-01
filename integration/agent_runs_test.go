@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"github.com/Alexey-zaliznuak/aheron-go-sdk/integrationoauth"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAgentRuns(t *testing.T) {
@@ -67,6 +69,36 @@ func TestAgentRuns(t *testing.T) {
 	}
 	if _, err = c.Get(ctx, filesOAuthFile); err == nil {
 		t.Fatal("accepted wrong run")
+	}
+}
+func TestAgentWakeContract(t *testing.T) {
+	w := &AgentWake{RequestID: filesOAuthFile, At: time.Now()}
+	for _, result := range []AgentResult{
+		{Wake: w}, {Wake: w, Messages: []AgentReply{{Text: "ok"}}}, {Silent: true},
+	} {
+		if !result.validOutcome(filesOAuthProject) {
+			t.Fatal(result)
+		}
+	}
+	for _, result := range []AgentResult{
+		{}, {Silent: true, Wake: w}, {Silent: true, Messages: []AgentReply{{Text: "ok"}}},
+		{Wake: &AgentWake{RequestID: filesOAuthFile}}, {Wake: w, Finish: &AgentFinish{Output: "done", Parameters: map[string]json.RawMessage{}}},
+	} {
+		if result.validOutcome(filesOAuthProject) {
+			t.Fatal(result)
+		}
+	}
+	r := &AgentResume{RunID: filesOAuthProject, Trigger: "timer"}
+	if !r.Valid(true, filesOAuthInstall, filesOAuthFile) || r.Valid(false, filesOAuthInstall, filesOAuthFile) || r.Valid(true, "", filesOAuthFile) || r.Valid(true, filesOAuthInstall, filesOAuthProject) {
+		t.Fatal("invalid timer authorization")
+	}
+	r.Trigger = "message"
+	if !r.Valid(true, filesOAuthInstall, filesOAuthFile) {
+		t.Fatal("interruption rejected")
+	}
+	r.Trigger = "other"
+	if r.Valid(true, filesOAuthInstall, filesOAuthFile) {
+		t.Fatal("unknown wake cause accepted")
 	}
 }
 func TestFilesOAuthCopy(t *testing.T) {
