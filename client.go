@@ -38,6 +38,7 @@ type Client struct {
 	Documentation *platform.DocumentationClient
 	Analytics     *platform.AnalyticsClient
 	Billing       *platform.BillingClient
+	Agents        *platform.AgentsClient
 	// NamedTriggers is available when New is configured with a ProjectAPIKey.
 	NamedTriggers *platform.NamedTriggersClient
 }
@@ -90,5 +91,5 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{Projects: p.Projects, Schemes: p.Schemes, Files: p.Files, CRM: i.CRM, Integrations: p.Integrations, Documentation: documentation, Analytics: p.Analytics, Billing: p.Billing, NamedTriggers: namedTriggers}, nil
+	return &Client{Projects: p.Projects, Schemes: p.Schemes, Files: p.Files, CRM: i.CRM, Integrations: p.Integrations, Documentation: documentation, Analytics: p.Analytics, Billing: p.Billing, Agents: p.Agents, NamedTriggers: namedTriggers}, nil
 }

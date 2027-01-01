@@ -79,6 +79,7 @@ type Client struct {
 	Integrations     *IntegrationsClient
 	Analytics        *AnalyticsClient
 	Billing          *BillingClient
+	Agents           *AgentsClient
 }
 
 func New(cfg Config) (*Client, error) {
@@ -164,6 +165,7 @@ func (c *Client) bindResources() {
 	c.Integrations = &IntegrationsClient{client: c}
 	c.Analytics = &AnalyticsClient{client: c}
 	c.Billing = &BillingClient{client: c}
+	c.Agents = &AgentsClient{client: c}
 }
 
 // get intentionally performs one request. Credential refresh is explicit in
