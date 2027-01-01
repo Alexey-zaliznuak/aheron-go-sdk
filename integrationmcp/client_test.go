@@ -27,6 +27,9 @@ func TestScopedDiscoveryAndCall(t *testing.T) {
 	})
 	mcp.AddTool(server, &mcp.Tool{Name: "write"}, func(_ context.Context, _ *mcp.CallToolRequest, a args) (*mcp.CallToolResult, output, error) {
 		writes.Add(1)
+		if a.Value == "oversized" {
+			return nil, output{strings.Repeat("x", 140000)}, nil
+		}
 		return nil, output{a.Value}, nil
 	})
 	server.AddTool(&mcp.Tool{Name: "opaque", InputSchema: map[string]any{"type": "object"}, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(_ context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -62,14 +65,31 @@ func TestScopedDiscoveryAndCall(t *testing.T) {
 	if _, err = client.Call(t.Context(), "write", json.RawMessage(`{"value":1}`), false); err != ErrContract {
 		t.Fatalf("invalid arguments accepted: %v", err)
 	}
+	for _, tt := range []struct {
+		name, args string
+		read       bool
+		want       CallStage
+	}{
+		{"missing", "{}", false, StageSelection},
+		{"write", "null", false, StageArguments},
+		{"write", `{"value":1}`, false, StageArguments},
+		{"write", `{"value":"ok"}`, true, StagePermission},
+	} {
+		if _, stage, err := client.CallWithStage(t.Context(), tt.name, json.RawMessage(tt.args), tt.read); err == nil || stage != tt.want {
+			t.Errorf("%s: %v %v", tt.name, stage, err)
+		}
+	}
 	if writes.Load() != 0 {
 		t.Fatal("rejected calls executed")
 	}
-	if _, err = client.Call(t.Context(), "write", json.RawMessage(`{"value":"hello"}`), false); err != nil {
+	if _, stage, err := client.CallWithStage(t.Context(), "write", json.RawMessage(`{"value":"hello"}`), false); err != nil || stage != StageReply {
 		t.Fatal(err)
 	}
 	if writes.Load() != 1 {
 		t.Fatal("mutation not executed exactly once")
+	}
+	if _, stage, err := client.CallWithStage(t.Context(), "write", json.RawMessage(`{"value":"oversized"}`), false); err != ErrContract || stage != StageReply || writes.Load() != 2 {
+		t.Fatal(stage, err, writes.Load())
 	}
 	result, err = client.Call(t.Context(), "opaque", json.RawMessage(`{"value":9007199254740993}`), true)
 	if err != nil || !strings.Contains(string(result.Data), "9007199254740993") {

@@ -128,13 +128,34 @@ func (c *Client) ListTools(ctx context.Context) ([]Tool, error) {
 // Call checks the discovered schema and effect before dispatch. It never
 // retries a call; a transport failure after a write has an unknown outcome.
 func (c *Client) Call(ctx context.Context, name string, args json.RawMessage, readOnly bool) (Result, error) {
+	result, _, err := c.CallWithStage(ctx, name, args, readOnly)
+	return result, err
+}
+
+// CallStage identifies the last step reached without disclosing any provider
+// data. Only Dispatch and Reply can have side effects on the remote tool.
+type CallStage string
+
+const (
+	StageArguments  CallStage = "arguments"
+	StageDiscovery  CallStage = "discovery"
+	StageSelection  CallStage = "selection"
+	StagePermission CallStage = "permission"
+	StageSchema     CallStage = "schema"
+	StageDispatch   CallStage = "dispatch"
+	StageReply      CallStage = "reply"
+)
+
+// CallWithStage performs the same single guarded call as Call, also returning
+// the stage on failure. A successful response reaches StageReply.
+func (c *Client) CallWithStage(ctx context.Context, name string, args json.RawMessage, readOnly bool) (Result, CallStage, error) {
 	var input map[string]any
 	if len(args) > 64<<10 || json.Unmarshal(args, &input) != nil || input == nil {
-		return Result{}, ErrContract
+		return Result{}, StageArguments, ErrContract
 	}
 	tools, err := c.ListTools(ctx)
 	if err != nil {
-		return Result{}, err
+		return Result{}, StageDiscovery, err
 	}
 	var selected *Tool
 	for i := range tools {
@@ -144,29 +165,38 @@ func (c *Client) Call(ctx context.Context, name string, args json.RawMessage, re
 		}
 	}
 	if selected == nil {
-		return Result{}, ErrContract
+		return Result{}, StageSelection, ErrContract
 	}
 	if readOnly && !selected.ReadOnly {
-		return Result{}, ErrPermission
+		return Result{}, StagePermission, ErrPermission
 	}
 	raw, _ := json.Marshal(selected.InputSchema)
 	var schema jsonschema.Schema
 	if json.Unmarshal(raw, &schema) != nil {
-		return Result{}, ErrContract
+		return Result{}, StageSchema, ErrContract
 	}
 	resolved, err := schema.Resolve(nil)
-	if err != nil || resolved.Validate(input) != nil {
-		return Result{}, ErrContract
+	if err != nil {
+		return Result{}, StageSchema, ErrContract
+	}
+	if resolved.Validate(input) != nil {
+		return Result{}, StageArguments, ErrContract
 	}
 	reply, err := c.session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
 	if err != nil {
-		return Result{}, err
+		return Result{}, StageDispatch, err
 	}
+	result, err := decodeResult(reply)
+	return result, StageReply, err
+}
+
+func decodeResult(reply *mcp.CallToolResult) (Result, error) {
 	if reply == nil {
 		return Result{}, ErrContract
 	}
 	result := Result{IsError: reply.IsError}
 	if reply.StructuredContent != nil {
+		var err error
 		result.Data, err = json.Marshal(reply.StructuredContent)
 		if err != nil {
 			return Result{}, ErrContract
