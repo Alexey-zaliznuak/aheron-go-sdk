@@ -31,14 +31,41 @@ func ParseVars(raw json.RawMessage) (Vars, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	decoder.DisallowUnknownFields()
-	var result Vars
+	// Read the former top-level owner only at the delivery boundary. Do
+	// not recursively rename user keys inside values, events or metadata.
+	var result struct {
+		Vars
+		Current  json.RawMessage `json:"contact"`
+		Previous json.RawMessage `json:"subject"`
+	}
 	if err := decoder.Decode(&result); err != nil {
 		return Vars{}, fmt.Errorf("integration: invalid vars envelope: %w", err)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return Vars{}, fmt.Errorf("integration: vars envelope must contain one JSON value")
 	}
-	return result, nil
+	values := result.Current
+	if result.Previous != nil {
+		if values != nil {
+			return Vars{}, fmt.Errorf("integration: conflicting contact variable namespaces")
+		}
+		values = result.Previous
+	}
+	if values != nil {
+		fields := json.NewDecoder(bytes.NewReader(values))
+		fields.UseNumber()
+		if err := fields.Decode(&result.Contact); err != nil {
+			return Vars{}, fmt.Errorf("integration: invalid contact variables: %w", err)
+		}
+	}
+	if id, ok := result.Context["subjectId"]; ok {
+		if _, mixed := result.Context["contactId"]; mixed {
+			return Vars{}, fmt.Errorf("integration: conflicting context contact IDs")
+		}
+		result.Context["contactId"] = id
+		delete(result.Context, "subjectId")
+	}
+	return result.Vars, nil
 }
 
 // Values exposes the shared IO-free scope. Maps are borrowed and must not be

@@ -1,6 +1,9 @@
 package integration
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 const (
 	// TrafficClassBulk identifies background work such as campaign delivery.
@@ -52,6 +55,36 @@ type ExecutionContext struct {
 	// reused context ID can carry a different run ID after a new activation.
 	ExecutionRunID string          `json:"executionRunId,omitempty"`
 	Metadata       json.RawMessage `json:"metadata,omitempty"`
+}
+
+// UnmarshalJSON accepts actions signed before the contact rename. The SDK
+// verifies the original bytes before decoding. Never rewrite the signed body,
+// identifiers in metadata, or the JSON used for a delivery fingerprint.
+func (c *ExecutionContext) UnmarshalJSON(data []byte) error {
+	type wire ExecutionContext
+	var decoded struct {
+		wire
+		Current  json.RawMessage `json:"contactId"`
+		Previous json.RawMessage `json:"subjectId"`
+	}
+	decoded.wire = wire(*c)
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	id := decoded.Current
+	if decoded.Previous != nil {
+		if id != nil {
+			return fmt.Errorf("integration: conflicting action contact IDs")
+		}
+		id = decoded.Previous
+	}
+	if id != nil {
+		if err := json.Unmarshal(id, &decoded.ContactID); err != nil {
+			return fmt.Errorf("integration: invalid action contact ID: %w", err)
+		}
+	}
+	*c = ExecutionContext(decoded.wire)
+	return nil
 }
 
 // TriggerSyncRequest is the fixed body the platform POSTs to the integration's
