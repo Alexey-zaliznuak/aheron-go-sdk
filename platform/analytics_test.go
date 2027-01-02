@@ -35,7 +35,7 @@ func TestAnalyticsResourcePathsAndExactValues(t *testing.T) {
 	defer api.Close()
 	a := clientFor(t, api, provider(t, testToken("analytics"))).Analytics
 	wantMethod, wantPath = "GET", base+"/capabilities"
-	response = AnalyticsCapabilities{ContractRevision: "analytics/1", DashboardContractRevision: "analytics-dashboards/1"}
+	response = AnalyticsCapabilities{ContractRevision: "analytics/2", DashboardContractRevision: "analytics-dashboards/3"}
 	if _, e := a.Capabilities(ctx, projectID); e != nil {
 		t.Fatal(e)
 	}

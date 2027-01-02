@@ -19,7 +19,7 @@ func testVars(t *testing.T) Vars {
 			"empty": null,
 			"payment": {"amount": 199.5, "id": "p-1"},
 			"items": ["a", "b"],
-			"shared": "субъектная"
+			"shared": "контактная"
 		},
 		"integrations": {"messengers": {"tgUserId": "42"}}
 	}`))
@@ -40,8 +40,8 @@ func TestVarsLookup(t *testing.T) {
 	}{
 		{"a contact variable by its bare key", "name", "Иван", true},
 		{"no project fallback", "city", nil, false},
-		{"contact wins a bare key collision", "shared", "субъектная", true},
-		{"the contact namespace", "contact.shared", "субъектная", true},
+		{"contact wins a bare key collision", "shared", "контактная", true},
+		{"the contact namespace", "contact.shared", "контактная", true},
 		{"the project namespace", "project.shared", "проектная", true},
 		{"another integration's variable", "messengers.tgUserId", "42", true},
 		{"a path into a structured variable", "contact.payment.id", "p-1", true},
