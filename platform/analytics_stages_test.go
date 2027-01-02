@@ -50,8 +50,8 @@ func TestAnalyticsStageRoutesRetriesAndExactGraph(t *testing.T) {
 	if bodies[len(bodies)-1] != bodies[len(bodies)-2] {
 		t.Fatal("retry identity changed")
 	}
-	assign := AnalyticsAssignStage{OperationID: schemeID, SubjectID: projectID, StageID: projectID}
-	method, path, reply = "POST", base+"/"+otherID+"/assign", AnalyticsStageReceipt{OperationID: schemeID, SubjectID: projectID, StageID: projectID, StageSetID: otherID, Changed: true, Sequence: "9007199254740993", AcceptedAt: now}
+	assign := AnalyticsAssignStage{OperationID: schemeID, ContactID: projectID, StageID: projectID}
+	method, path, reply = "POST", base+"/"+otherID+"/assign", AnalyticsStageReceipt{OperationID: schemeID, ContactID: projectID, StageID: projectID, StageSetID: otherID, Changed: true, Sequence: "9007199254740993", AcceptedAt: now}
 	for i := 0; i < 2; i++ {
 		v, e := c.AssignStage(ctx, projectID, schemeID, otherID, assign)
 		if e != nil || v.Sequence != "9007199254740993" {
@@ -61,7 +61,7 @@ func TestAnalyticsStageRoutesRetriesAndExactGraph(t *testing.T) {
 	if bodies[len(bodies)-1] != bodies[len(bodies)-2] {
 		t.Fatal("assignment retry changed")
 	}
-	graph := AnalyticsStageGraph{StageSetID: otherID, ParticipantCount: "9007199254740993", Nodes: []AnalyticsStageGraphNode{{StageID: projectID, UniqueSubjects: "9007199254740993", Visits: "9007199254740994", CurrentSubjects: "3"}}, Edges: []AnalyticsStageGraphEdge{{FromStageID: projectID, ToStageID: schemeID, UniqueSubjects: "2"}}, ObservedAt: now, Consistency: "transactional", Completeness: "all-time"}
+	graph := AnalyticsStageGraph{StageSetID: otherID, ParticipantCount: "9007199254740993", Nodes: []AnalyticsStageGraphNode{{StageID: projectID, UniqueContacts: "9007199254740993", Visits: "9007199254740994", CurrentContacts: "3"}}, Edges: []AnalyticsStageGraphEdge{{FromStageID: projectID, ToStageID: schemeID, UniqueContacts: "2"}}, ObservedAt: now, Consistency: "transactional", Completeness: "all-time"}
 	method, path, reply = "GET", base+"/"+otherID+"/graph", graph
 	v, e := c.StageGraph(ctx, projectID, schemeID, otherID)
 	if e != nil || v.ParticipantCount != graph.ParticipantCount || v.Nodes[0].Visits != graph.Nodes[0].Visits {
@@ -82,7 +82,7 @@ func TestAnalyticsStageRoutesRetriesAndExactGraph(t *testing.T) {
 		t.Fatal("view retry changed")
 	}
 	method, path, reply = "POST", "/api/analytics/projects/"+projectID+"/experiments/"+schemeID+"/commands", AnalyticsReceipt{OperationID: schemeID, AcceptedAt: now, EventIDs: []string{otherID}}
-	_, e = c.Apply(ctx, projectID, schemeID, AnalyticsCommand{OperationID: schemeID, SubjectID: projectID, AssignStages: []AnalyticsStageAssignment{{StageSetID: otherID, StageID: projectID}}, Increments: []AnalyticsIncrement{{MetricID: otherID, Delta: 1}}})
+	_, e = c.Apply(ctx, projectID, schemeID, AnalyticsCommand{OperationID: schemeID, ContactID: projectID, AssignStages: []AnalyticsStageAssignment{{StageSetID: otherID, StageID: projectID}}, Increments: []AnalyticsIncrement{{MetricID: otherID, Delta: 1}}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -104,7 +104,7 @@ func TestAnalyticsStageFailuresAreExplicitAndNeverRetried(t *testing.T) {
 	defer srv.Close()
 	c := clientFor(t, srv, provider(t, testToken("stages"))).Analytics
 	ctx := context.Background()
-	_, err := c.AssignStage(ctx, projectID, schemeID, otherID, AnalyticsAssignStage{OperationID: schemeID, SubjectID: projectID, StageID: otherID})
+	_, err := c.AssignStage(ctx, projectID, schemeID, otherID, AnalyticsAssignStage{OperationID: schemeID, ContactID: projectID, StageID: otherID})
 	if err == nil || calls != 1 {
 		t.Fatal("write retried", err, calls)
 	}
@@ -117,7 +117,7 @@ func TestAnalyticsStageFailuresAreExplicitAndNeverRetried(t *testing.T) {
 		t.Fatal("unsafe revision", err)
 	}
 	status = 200
-	body = map[string]any{"stageSetId": otherID, "participantCount": "0", "nodes": []any{map[string]any{"stageId": projectID, "uniqueSubjects": "0", "visits": "-1", "currentSubjects": "0"}}, "edges": []any{}, "observedAt": time.Now(), "consistency": "transactional", "completeness": "all-time"}
+	body = map[string]any{"stageSetId": otherID, "participantCount": "0", "nodes": []any{map[string]any{"stageId": projectID, "uniqueContacts": "0", "visits": "-1", "currentContacts": "0"}}, "edges": []any{}, "observedAt": time.Now(), "consistency": "transactional", "completeness": "all-time"}
 	_, err = c.StageGraph(ctx, projectID, schemeID, otherID)
 	if !errors.Is(err, ErrResponse) {
 		t.Fatal("invalid graph silently accepted", err)

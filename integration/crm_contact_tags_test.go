@@ -14,14 +14,14 @@ import (
 	"github.com/Alexey-zaliznuak/aheron-go-sdk/integrationoauth"
 )
 
-func TestSubjectTagsContract(t *testing.T) {
+func TestContactTagsContract(t *testing.T) {
 	for _, method := range []string{http.MethodGet, http.MethodPatch} {
 		t.Run(method, func(t *testing.T) {
-			params := UpdateSubjectTagsParams{AddTags: []string{crmOAuthIntegration}, RemoveTags: []string{crmOAuthProject}}
-			want := []SubjectTag{{ProjectID: crmOAuthProject, SubjectID: crmOAuthSubject, TagID: crmOAuthIntegration, CreatedAt: time.Date(2026, 9, 29, 0, 0, 0, 0, time.UTC)}}
+			params := UpdateContactTagsParams{AddTags: []string{crmOAuthIntegration}, RemoveTags: []string{crmOAuthProject}}
+			want := []ContactTag{{ProjectID: crmOAuthProject, ContactID: crmOAuthContact, TagID: crmOAuthIntegration, CreatedAt: time.Date(2026, 9, 29, 0, 0, 0, 0, time.UTC)}}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != method || r.URL.Path != "/projects/"+crmOAuthProject+"/subjects/"+crmOAuthSubject+"/tags" || r.Header.Get("Authorization") != "Bearer project-key" {
-					t.Error("wrong subject tags request")
+				if r.Method != method || r.URL.Path != "/projects/"+crmOAuthProject+"/contacts/"+crmOAuthContact+"/tags" || r.Header.Get("Authorization") != "Bearer project-key" {
+					t.Error("wrong contact tags request")
 				}
 				body, _ := io.ReadAll(r.Body)
 				if method == http.MethodPatch {
@@ -39,51 +39,51 @@ func TestSubjectTagsContract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got []SubjectTag
+			var got []ContactTag
 			if method == http.MethodGet {
-				got, err = client.CRM.ListSubjectTags(t.Context(), crmOAuthProject, crmOAuthSubject)
+				got, err = client.CRM.ListContactTags(t.Context(), crmOAuthProject, crmOAuthContact)
 			} else {
-				got, err = client.CRM.UpdateSubjectTags(t.Context(), crmOAuthProject, crmOAuthSubject, params)
+				got, err = client.CRM.UpdateContactTags(t.Context(), crmOAuthProject, crmOAuthContact, params)
 			}
 			if err != nil || !reflect.DeepEqual(got, want) {
-				t.Fatalf("subject tags = %#v, %v; want %#v", got, err, want)
+				t.Fatalf("contact tags = %#v, %v; want %#v", got, err, want)
 			}
 		})
 	}
 }
 
-func TestSubjectTagsOAuthRejection(t *testing.T) {
+func TestContactTagsOAuthRejection(t *testing.T) {
 	c := crmOAuthFixture(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Error("invalid request reached network")
 		w.WriteHeader(http.StatusInternalServerError)
 	})
 	for _, ids := range [][2]string{
-		{crmOAuthSubject, crmOAuthSubject},
-		{crmOAuthProject + "/../" + crmOAuthSubject, crmOAuthSubject},
+		{crmOAuthContact, crmOAuthContact},
+		{crmOAuthProject + "/../" + crmOAuthContact, crmOAuthContact},
 		{crmOAuthProject, "../tags"},
-		{crmOAuthProject, crmOAuthSubject + "/../" + crmOAuthSubject},
-		{crmOAuthProject, crmOAuthSubject + "?admin=true"},
+		{crmOAuthProject, crmOAuthContact + "/../" + crmOAuthContact},
+		{crmOAuthProject, crmOAuthContact + "?admin=true"},
 		{crmOAuthProject, "00000000-0000-0000-0000-000000000000"},
 		{crmOAuthProject, "AAAAAAAA-1111-1111-1111-111111111111"},
 	} {
-		if _, err := c.ListSubjectTags(t.Context(), ids[0], ids[1]); !errors.Is(err, integrationoauth.ErrRequest) {
-			t.Errorf("ListSubjectTags(%q, %q): %v", ids[0], ids[1], err)
+		if _, err := c.ListContactTags(t.Context(), ids[0], ids[1]); !errors.Is(err, integrationoauth.ErrRequest) {
+			t.Errorf("ListContactTags(%q, %q): %v", ids[0], ids[1], err)
 		}
-		if _, err := c.UpdateSubjectTags(t.Context(), ids[0], ids[1], UpdateSubjectTagsParams{}); !errors.Is(err, integrationoauth.ErrRequest) {
-			t.Errorf("UpdateSubjectTags(%q, %q): %v", ids[0], ids[1], err)
+		if _, err := c.UpdateContactTags(t.Context(), ids[0], ids[1], UpdateContactTagsParams{}); !errors.Is(err, integrationoauth.ErrRequest) {
+			t.Errorf("UpdateContactTags(%q, %q): %v", ids[0], ids[1], err)
 		}
 	}
-	for _, ids := range [][2]string{{"", crmOAuthSubject}, {crmOAuthProject, ""}} {
-		if _, err := c.ListSubjectTags(t.Context(), ids[0], ids[1]); err == nil {
-			t.Error("ListSubjectTags accepted empty id")
+	for _, ids := range [][2]string{{"", crmOAuthContact}, {crmOAuthProject, ""}} {
+		if _, err := c.ListContactTags(t.Context(), ids[0], ids[1]); err == nil {
+			t.Error("ListContactTags accepted empty id")
 		}
-		if _, err := c.UpdateSubjectTags(t.Context(), ids[0], ids[1], UpdateSubjectTagsParams{}); err == nil {
-			t.Error("UpdateSubjectTags accepted empty id")
+		if _, err := c.UpdateContactTags(t.Context(), ids[0], ids[1], UpdateContactTagsParams{}); err == nil {
+			t.Error("UpdateContactTags accepted empty id")
 		}
 	}
 }
 
-func TestSubjectTagsOAuthFailures(t *testing.T) {
+func TestContactTagsOAuthFailures(t *testing.T) {
 	for _, method := range []string{http.MethodGet, http.MethodPatch} {
 		for _, tc := range []struct {
 			name, body string
@@ -109,9 +109,9 @@ func TestSubjectTagsOAuthFailures(t *testing.T) {
 				})
 				var err error
 				if method == http.MethodGet {
-					_, err = c.ListSubjectTags(t.Context(), crmOAuthProject, crmOAuthSubject)
+					_, err = c.ListContactTags(t.Context(), crmOAuthProject, crmOAuthContact)
 				} else {
-					_, err = c.UpdateSubjectTags(t.Context(), crmOAuthProject, crmOAuthSubject, UpdateSubjectTagsParams{AddTags: []string{crmOAuthIntegration}})
+					_, err = c.UpdateContactTags(t.Context(), crmOAuthProject, crmOAuthContact, UpdateContactTagsParams{AddTags: []string{crmOAuthIntegration}})
 				}
 				if err == nil || strings.Contains(err.Error(), "secret") || calls != 1 {
 					t.Fatalf("calls=%d error=%v", calls, err)

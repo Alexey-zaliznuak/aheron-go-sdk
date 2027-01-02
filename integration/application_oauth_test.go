@@ -188,7 +188,7 @@ func TestEventCatalog(t *testing.T) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{linksOAuthInstall: []map[string]string{{"type": "x", "iconUrl": "https://example.org/i.svg"}}})
 	})
-	out, err := c.Catalog.GetSubjectEventDefinitions(context.Background(), []string{linksOAuthInstall})
+	out, err := c.Catalog.GetContactEventDefinitions(context.Background(), []string{linksOAuthInstall})
 	if err != nil || len(out[linksOAuthInstall]) != 1 {
 		t.Fatalf("%v %v", err, out)
 	}

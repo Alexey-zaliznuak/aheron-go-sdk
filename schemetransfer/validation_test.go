@@ -79,7 +79,7 @@ func TestCopyRulesRejectInvalidOrAmbiguousContracts(t *testing.T) {
 }
 
 func TestNativeRulesStaySeparateFromIntegrationContract(t *testing.T) {
-	raw := []byte(`{"version":1,"mode":"declared","validation":{"mode":"basic"},"settings":{"kind":"object","unknownFields":"reject","fields":{"variableId":{"kind":"reference","resource":{"kind":"subjectVariable"},"readAs":"id","writeAs":"id"}}}}`)
+	raw := []byte(`{"version":1,"mode":"declared","validation":{"mode":"basic"},"settings":{"kind":"object","unknownFields":"reject","fields":{"variableId":{"kind":"reference","resource":{"kind":"contactVariable"},"readAs":"id","writeAs":"id"}}}}`)
 	if _, err := ParseNativeCopyRules(raw); err != nil {
 		t.Fatal(err)
 	}

@@ -27,7 +27,7 @@ func TestCampaignScheduleContract(t *testing.T) {
 			return
 		}
 		calls++
-		if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, "/campaign/projects/"+crmOAuthProject+"/campaigns/"+crmOAuthSubject+"/") {
+		if r.Method != http.MethodPost || !strings.HasPrefix(r.URL.Path, "/campaign/projects/"+crmOAuthProject+"/campaigns/"+crmOAuthContact+"/") {
 			t.Fatal("unexpected scheduling request", r.Method, r.URL.Path)
 		}
 		var body struct {
@@ -46,26 +46,26 @@ func TestCampaignScheduleContract(t *testing.T) {
 			if !body.ScheduledAt.Equal(at) || body.TimeZone != "Europe/Moscow" {
 				t.Fatal("schedule changed", body)
 			}
-			_ = json.NewEncoder(w).Encode(Campaign{ID: crmOAuthSubject, ProjectID: crmOAuthProject, Status: "scheduled", Revision: revision + 1, ScheduledAt: &at, TimeZone: body.TimeZone})
+			_ = json.NewEncoder(w).Encode(Campaign{ID: crmOAuthContact, ProjectID: crmOAuthProject, Status: "scheduled", Revision: revision + 1, ScheduledAt: &at, TimeZone: body.TimeZone})
 		case strings.HasSuffix(r.URL.Path, "/unschedule"):
 			if !body.ScheduledAt.IsZero() || body.TimeZone != "" {
 				t.Fatal("unschedule supplied schedule", body)
 			}
-			_ = json.NewEncoder(w).Encode(Campaign{ID: crmOAuthSubject, ProjectID: crmOAuthProject, Status: "draft", Revision: revision + 1})
+			_ = json.NewEncoder(w).Encode(Campaign{ID: crmOAuthContact, ProjectID: crmOAuthProject, Status: "draft", Revision: revision + 1})
 		default:
 			t.Fatal("unexpected scheduling path", r.URL.Path)
 		}
 	})
 	input := ScheduleCampaignParams{ExpectedRevision: revision, ScheduledAt: at, TimeZone: "Europe/Moscow"}
-	got, err := c.Campaigns.Schedule(t.Context(), crmOAuthProject, crmOAuthSubject, input)
+	got, err := c.Campaigns.Schedule(t.Context(), crmOAuthProject, crmOAuthContact, input)
 	if err != nil || got.Status != "scheduled" || got.ScheduledAt == nil || !got.ScheduledAt.Equal(at) || got.TimeZone != input.TimeZone {
 		t.Fatalf("scheduled response: %+v, %v", got, err)
 	}
-	got, err = c.Campaigns.Unschedule(t.Context(), crmOAuthProject, crmOAuthSubject, revision)
+	got, err = c.Campaigns.Unschedule(t.Context(), crmOAuthProject, crmOAuthContact, revision)
 	if err != nil || got.Status != "draft" || got.ScheduledAt != nil {
 		t.Fatalf("draft response: %+v, %v", got, err)
 	}
-	if _, err = c.Campaigns.Schedule(t.Context(), crmOAuthSubject, crmOAuthSubject, input); !errors.Is(err, integrationoauth.ErrRequest) {
+	if _, err = c.Campaigns.Schedule(t.Context(), crmOAuthContact, crmOAuthContact, input); !errors.Is(err, integrationoauth.ErrRequest) {
 		t.Fatal("cross-project scheduling", err)
 	}
 	if _, err = c.Campaigns.Unschedule(t.Context(), crmOAuthProject, "../other", revision); !errors.Is(err, integrationoauth.ErrRequest) {

@@ -132,7 +132,7 @@ func (r PrepareCopyResponse) validatePlan() error {
 		if !ok {
 			return invalid("copyTemplateMustBeString", path)
 		}
-		if _, err := variables.ParseV1(s); err != nil {
+		if _, err := variables.ParseV2(s); err != nil {
 			return invalid("invalidTemplate", path)
 		}
 	}
@@ -265,8 +265,8 @@ func (b *CopyBuilder) Resource(path, sourceKey string) *CopyBuilder {
 	return b.Reference(path, ResourceSelector{Kind: "integrationResource", SourceKey: sourceKey}, "value", "value", "")
 }
 
-func (b *CopyBuilder) SubjectVariable(path, valueType, access string) *CopyBuilder {
-	return b.Reference(path, ResourceSelector{Kind: "subjectVariable", Owner: "projectOrThisIntegration", ValueType: valueType}, "key", "key", access)
+func (b *CopyBuilder) ContactVariable(path, valueType, access string) *CopyBuilder {
+	return b.Reference(path, ResourceSelector{Kind: "contactVariable", Owner: "projectOrThisIntegration", ValueType: valueType}, "key", "key", access)
 }
 
 func (b *CopyBuilder) ResourceList(path, sourceKey string) *CopyBuilder {

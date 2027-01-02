@@ -7,8 +7,8 @@ import (
 )
 
 func TestCopyBuilderPreservesLiteralTextTypesAndListShape(t *testing.T) {
-	settings := json.RawMessage(`{"channelId":"private-channel","fileIds":["f2","f1","f2"],"text":"Hello {{subject.name}}","button":"{{literal}}","large":9007199254740993,"a/b~c":"value","saveTo":"answer"}`)
-	result, err := NewCopyBuilder(settings).Resource("/channelId", "channels").ResourceList("/fileIds", "files").Template("/text").SubjectVariable("/saveTo", "string", "write").Resource("/a~1b~0c", "channels").Build()
+	settings := json.RawMessage(`{"channelId":"private-channel","fileIds":["f2","f1","f2"],"text":"Hello {{contact.name}}","button":"{{literal}}","large":9007199254740993,"a/b~c":"value","saveTo":"answer"}`)
+	result, err := NewCopyBuilder(settings).Resource("/channelId", "channels").ResourceList("/fileIds", "files").Template("/text").ContactVariable("/saveTo", "string", "write").Resource("/a~1b~0c", "channels").Build()
 	if err != nil {
 		t.Fatal(err)
 	}

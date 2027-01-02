@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/Alexey-zaliznuak/aheron-go-sdk/subjectevents"
+	"github.com/Alexey-zaliznuak/aheron-go-sdk/contactevents"
 	"github.com/google/uuid"
 	"math/rand/v2"
 	"net/http"
@@ -210,16 +210,16 @@ func (c *CatalogClient) readQuota(ctx context.Context, key, value string) (Quota
 	return out, err
 }
 
-const eventDefinitionsPath = "/integrations/self/subject-event-definitions"
+const eventDefinitionsPath = "/integrations/self/contact-event-definitions"
 
-// GetSubjectEventDefinitions fetches only public presentation metadata in one
+// GetContactEventDefinitions fetches only public presentation metadata in one
 // call. Missing authors have no declarations. No installation secrets are read.
-func (c *CatalogClient) GetSubjectEventDefinitions(ctx context.Context, ids []string) (map[string]subjectevents.Definitions, error) {
+func (c *CatalogClient) GetContactEventDefinitions(ctx context.Context, ids []string) (map[string]contactevents.Definitions, error) {
 	if len(ids) == 0 {
-		return map[string]subjectevents.Definitions{}, nil
+		return map[string]contactevents.Definitions{}, nil
 	}
-	if c.oauth == nil || len(ids) > subjectevents.MaxAuthors {
-		return nil, fmt.Errorf("integration: catalog OAuth and at most %d authors required", subjectevents.MaxAuthors)
+	if c.oauth == nil || len(ids) > contactevents.MaxAuthors {
+		return nil, fmt.Errorf("integration: catalog OAuth and at most %d authors required", contactevents.MaxAuthors)
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {
@@ -233,7 +233,7 @@ func (c *CatalogClient) GetSubjectEventDefinitions(ctx context.Context, ids []st
 	if err != nil {
 		return nil, err
 	}
-	var out map[string]subjectevents.Definitions
+	var out map[string]contactevents.Definitions
 	if err := c.oauth.call(ctx, http.MethodPost, eventDefinitionsPath, body, &out); err != nil {
 		return nil, err
 	}

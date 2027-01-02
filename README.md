@@ -1,5 +1,25 @@
 # Aheron Go SDK
 
+## Переход на контакты в v0.92.0
+
+Это несовместимое изменение. Обновляйте SDK вместе с сервисами платформы
+и провайдерами интеграций. UUID записей и их принадлежность проектам сохраняются.
+
+| Раньше | Теперь |
+| --- | --- |
+| `Subject`, `SubjectID`, `IntegrationSubjectID` | `Contact`, `ContactID`, `IntegrationContactID` |
+| `SearchSubjects`, `UpsertSubject`, `GetSubject` | `SearchContacts`, `UpsertContact`, `GetContact` |
+| `/subjects`, `subjectId`, `subjectIds` | `/contacts`, `contactId`, `contactIds` |
+| `subjectevents`, `Manifest.SubjectEvents` | `contactevents`, `Manifest.ContactEvents` |
+| `Vars.Subject`, `ScopeSubject` | `Vars.Contact`, `ScopeContact` |
+| `ParseV1`, `ParseReferenceV1` | `ParseV2`, `ParseReferenceV2` |
+
+В новых выражениях используйте `{{contact.name}}` и `{{context.contactId}}`.
+Парсер V2 читает прежние ссылки `subject.*` и `context.subjectId`.
+Оба префикса `contact` и `subject` зарезервированы. До переключения проверьте
+отсутствие конфликта со slug интеграции `contact`. Повторно опубликуйте
+манифесты с обновлёнными полями и проверьте сохранённые настройки блоков.
+
 Клиент установки `integration.AgentClient` поддерживает продолжения `agent-wake/1`.
 Укажите `AllowWake` и стабильный `ConversationID`, только если храните один
 таймер на диалог. При завершении отправьте сообщения и сохраните `Result.Wake`
@@ -32,7 +52,7 @@ integration OAuth. Методы CRM не дублируются. `platform` со
 
 `Client.NamedTriggers.Activate` запускает именованный триггер, если клиент
 создан с `aheron.Config{ProjectAPIKey: ...}`. В
-`platform.NamedTriggerActivation` передайте `ActivationKey`, `SubjectID` и при
+`platform.NamedTriggerActivation` передайте `ActivationKey`, `ContactID` и при
 необходимости `Payload` типа `json.RawMessage`. Значение `nil` пропускает поле,
 а `json.RawMessage("null")` отправляет JSON null. Метод возвращает идентификаторы
 принятых контекстов и не ожидает завершения сценария.
@@ -185,7 +205,7 @@ keyed-протоколе `variables` должны быть `nil`/пустыми,
   наличие и значение `trafficClass`. Поле доступно и в вызовах с переменными
   без ключа. Для маршрутизации нужен совместимый релиз execution-service.
 - `client.Triggers.Activate(ctx, params)` — активация триггера по внутреннему
-  `SubjectID` **или** по внешней идентичности (`IntegrationSubjectID` [+ `Type`]).
+  `ContactID` **или** по внешней идентичности (`IntegrationContactID` [+ `Type`]).
 - `client.Triggers.List(ctx, projectID, blockKey)` — список инстансов триггера.
   Каждый `TriggerInstance` несёт `Settings` — сырой JSON настроек шага, как их
   сохранил редактор блока. По нему интеграция может построить собственный реестр
@@ -207,19 +227,19 @@ keyed-протоколе `variables` должны быть `nil`/пустыми,
 
 **Данные** (`client.CRM`, по project API key):
 
-- `UpsertSubject`, `GetSubject`, `ListSubjectVariables`, `SetSubjectVariables`.
-- `AppendSubjectEvent(ctx, projectID, subjectID, params)` добавляет запись в историю лида через OAuth установки или ключ проекта с правом `crm.write`. Передайте заголовок и стабильный `IdempotencyKey` исходного действия. Повтор с тем же содержимым от того же автора вернёт исходную запись. Изменение содержимого под тем же ключом повтора вернёт HTTP 409. У каждого API-ключа своё пространство повторов. Поля `Type`, `Details`, `Payload` (JSON-объект), `OccurredAt`, `Icon` и `IconURL` необязательны.
-- `ListSubjectEventIcons(ctx)` возвращает открытый словарь адресов по именам `subjectevents.Icon` без отправки токена. Предварительно запрашивать его для записи не нужно.
-- `ListSubjectEvents(ctx, projectID, subjectID, params)` читает записи всех источников по праву `crm.read`, начиная с последних. Для продолжения передайте `NextCursor` в `ListSubjectEventsParams.Cursor`. Пустой курсор завершает обход. Поле `Source` указывает на интеграцию (`integration`), ключ проекта (`project`) или ядро (`platform`). Только у интеграции заполнен `IntegrationID`.
-- `SearchSubjects(ctx, projectID, request)` — фильтр по группам тегов и значениям
+- `UpsertContact`, `GetContact`, `ListContactVariables`, `SetContactVariables`.
+- `AppendContactEvent(ctx, projectID, contactID, params)` добавляет запись в историю контакта через OAuth установки или ключ проекта с правом `crm.write`. Передайте заголовок и стабильный `IdempotencyKey` исходного действия. Повтор с тем же содержимым от того же автора вернёт исходную запись. Изменение содержимого под тем же ключом повтора вернёт HTTP 409. У каждого API-ключа своё пространство повторов. Поля `Type`, `Details`, `Payload` (JSON-объект), `OccurredAt`, `Icon` и `IconURL` необязательны.
+- `ListContactEventIcons(ctx)` возвращает открытый словарь адресов по именам `contactevents.Icon` без отправки токена. Предварительно запрашивать его для записи не нужно.
+- `ListContactEvents(ctx, projectID, contactID, params)` читает записи всех источников по праву `crm.read`, начиная с последних. Для продолжения передайте `NextCursor` в `ListContactEventsParams.Cursor`. Пустой курсор завершает обход. Поле `Source` указывает на интеграцию (`integration`), ключ проекта (`project`) или ядро (`platform`). Только у интеграции заполнен `IntegrationID`.
+- `SearchContacts(ctx, projectID, request)` — фильтр по группам тегов и значениям
   переменных с единой keyset-пагинацией. Это читающий POST: для OAuth нужен
   `crm.read`; тот же метод доступен с user JWT и project API key.
-- `CreateVariableDefinition`, `EnsureVariableDefinition` — объявление subject-переменных
+- `CreateVariableDefinition`, `EnsureVariableDefinition` — объявление contact-переменных
   проекта. `Ensure` идемпотентен (конфликт `409` = «уже есть»), поэтому его удобно
   звать один раз на install/старт, чтобы гарантировать переменную перед upsert'ом
   субъектов по её ключу.
 - `ListVariableDefinitions(ctx, projectID, params)` — список определений
-  subject-переменных проекта (опционально фильтр `OwnerType`/`IntegrationID`).
+  contact-переменных проекта (опционально фильтр `OwnerType`/`IntegrationID`).
   Удобен, чтобы в настройках блока предлагать выбор существующей переменной
   (например «сохранить ответ в переменную X») вместо свободного ввода ключа.
 - `client.CRM.WithAPIKey(projectKey)` — дешёвая копия клиента с другим project API
@@ -231,15 +251,15 @@ keyed-протоколе `variables` должны быть `nil`/пустыми,
 `integration.StatusCode(err)` (точный статус `*APIError`, напр. `409`).
 
 ```go
-page, err := client.CRM.SearchSubjects(ctx, projectID, integration.SearchSubjectsRequest{
-	Filter: &integration.SubjectFilter{
-		Tags: &integration.SubjectTagsFilter{Groups: []integration.SubjectTagConditionGroup{
-			{Conditions: []integration.SubjectTagCondition{
+page, err := client.CRM.SearchContacts(ctx, projectID, integration.SearchContactsRequest{
+	Filter: &integration.ContactFilter{
+		Tags: &integration.ContactTagsFilter{Groups: []integration.ContactTagConditionGroup{
+			{Conditions: []integration.ContactTagCondition{
 				{TagID: vipTagID, Op: "has"},
 				{TagID: archivedTagID, Op: "notHas"},
 			}},
 		}},
-		Variables: []integration.SubjectVariableCondition{
+		Variables: []integration.ContactVariableCondition{
 			{DefinitionID: tierDefinitionID, Op: "eq", Value: json.RawMessage(`"gold"`)},
 		},
 	},
@@ -309,7 +329,7 @@ _ = page
 
 ### Переменные в настройках блока (`{{vars}}`)
 
-Общий пакет `variables` реализует `aheronVarsV1` для исполнения и переноса схем.
+Общий пакет `variables` реализует `aheronVarsV2` для исполнения и переноса схем.
 `integration.Vars` использует тот же parser и resolver. `ParseVars`, `Substitute`
 и `SubstituteFunc` возвращают ошибки: потребитель должен обработать их до внешнего
 действия блока. Это изменение API и смысла bare keys по сравнению с прежним SDK.
@@ -318,18 +338,18 @@ _ = page
 {
   "projectId": "target-project",
   "project": { "course": "Go" },
-  "subject": { "name": "Иван" },
+  "contact": { "name": "Иван" },
   "integrations": { "payments": { "payment_url": "https://example.test/pay" } }
 }
 ```
 
-- `{{foo}}` и `{{subject.foo}}` читают только пользовательскую subject variable.
+- `{{foo}}` и `{{contact.foo}}` читают только пользовательскую contact variable.
 - `{{project.foo}}` читает project variable. `{{project.id}}` — системный ID из
   `projectId` конверта, а не значение переменной с ключом `id`.
 - `{{payments.foo}}` читает definition интеграции payments. Установка/удаление
-  интеграции не меняет интерпретацию: нет fallback к объекту subject или project.
-- `{{subject.order.items.0.title}}` читает поле объекта/элемент массива. `order.items`
-  без `subject.` означает integration slug `order`, а не subject object.
+  интеграции не меняет интерпретацию: нет fallback к объекту contact или project.
+- `{{contact.order.items.0.title}}` читает поле объекта/элемент массива. `order.items`
+  без `contact.` означает integration slug `order`, а не contact object.
 - `context.*` и `integrationState.*` зарезервированы для runtime; платформа
   передаёт их только в соответствующем контексте. Эти ссылки не являются definitions.
 - Корень адресуется key либо ID, если владелец загрузил ID как alias. Parser сам
@@ -342,7 +362,7 @@ vars, err := integration.ParseVars(body.Vars)
 if err != nil {
     return err // map to the integration's invalid-input error
 }
-text, err := vars.Substitute("Курс {{project.course}} для {{subject.name}}")
+text, err := vars.Substitute("Курс {{project.course}} для {{contact.name}}")
 if err != nil {
     return err
 }
@@ -356,7 +376,7 @@ placeholder даёт ошибку с позицией, без частично �
 `SubstituteFunc(template, escape)` экранирует только значения и ровно один раз.
 Подставленное значение не разбирается как новый шаблон.
 
-Для экспорта: `variables.ParseV1(text)` → `Template.Parts()` → разрешение каждой
+Для экспорта: `variables.ParseV2(text)` → `Template.Parts()` → разрешение каждой
 `Reference` через каталог definitions → общий resourceRef. `Scope`, `Namespace`,
 `Key` и `AccessPath` доступны отдельно от runtime-значений. `project.id` и другие
 runtime-ссылки сохраняются как runtimeRef. `Template.Rewrite` восстанавливает явные
@@ -723,9 +743,9 @@ RegisterCallback declares an HTTPS URL and enabled state for an endpointKey. Cre
 ### Target resource provisioning
 
 `schemetransfer.ProvisionRequest` / `ProvisionResult` define the internal CRM
-contract for one native subject definition, project variable or tag. The request
+contract for one native contact definition, project variable or tag. The request
 selects `reuse` (ID + expected key/type) or `create` (key/type/name/description,
-and an explicitly supplied value for a new project variable). Subject values,
+and an explicitly supplied value for a new project variable). Contact values,
 defaults and integration-owned definitions are excluded. Compatible exact-key
 resources appearing concurrently may be reused; existing values are never updated.
 
@@ -880,7 +900,7 @@ continue with NextCursor even when Items is empty. Filters must remain unchanged
 between pages; UUID order is not creation order. Requires the campaign-service
 `/campaigns/page` endpoint; no fallback to an unbounded legacy list.
 
-Installation clients can create ordinary stage sets (expectedRevision 0), read stage graphs and audience sizes. Apply records a subject command with the analytics.write grant and stable operationId.
+Installation clients can create ordinary stage sets (expectedRevision 0), read stage graphs and audience sizes. Apply records a contact command with the analytics.write grant and stable operationId.
 
 ## Declarative billing quotas
 Add `Quotas` to the integration's existing `integration.Manifest`; keep its blocks,
@@ -957,26 +977,26 @@ return 404 for these new routes. No assistant financial tools are added by this 
 ключа и проверяет актуальность ключа при каждом вызове. Проверка скоупов
 остаётся ответственностью API, который принимает ключ.
 
-### Subject event presentation
+### Contact event presentation
 
-Declare public metadata in `integration.Manifest.SubjectEvents` with `subjectevents.Definitions`. Types are scoped to the author. Pass the same stable `Type` in `integration.AppendSubjectEventParams`. Omit the declaration to preserve it or publish an explicit empty slice to clear. The catalog application client reads up to 50 distinct authors via `Catalog.GetSubjectEventDefinitions`. A type is optional. Keep previous definitions while their events remain visible. Never include secrets or tracking parameters in icon URLs.
+Declare public metadata in `integration.Manifest.ContactEvents` with `contactevents.Definitions`. Types are scoped to the author. Pass the same stable `Type` in `integration.AppendContactEventParams`. Omit the declaration to preserve it or publish an explicit empty slice to clear. The catalog application client reads up to 50 distinct authors via `Catalog.GetContactEventDefinitions`. A type is optional. Keep previous definitions while their events remain visible. Never include secrets or tracking parameters in icon URLs.
 
 ### Custom events without a manifest
 
-Use the `integration` and `subjectevents` packages from this module. The client can write a history entry using a project API key with `crm.write`.
+Use the `integration` and `contactevents` packages from this module. The client can write a history entry using a project API key with `crm.write`.
 
 ```go
 client, err := integration.New(integration.Config{APIKey: projectKey})
 if err != nil {
     return err
 }
-event, err := client.CRM.AppendSubjectEvent(ctx, projectID, subjectID, integration.AppendSubjectEventParams{
+event, err := client.CRM.AppendContactEvent(ctx, projectID, contactID, integration.AppendContactEventParams{
     Title: "Начислены бонусы", Details: "500 баллов",
-    IdempotencyKey: "bonus:order-123", Icon: subjectevents.IconMoney,
+    IdempotencyKey: "bonus:order-123", Icon: contactevents.IconMoney,
 })
 ```
 
-Choose `IconInfo`, `IconWarn`, `IconError`, `IconSettings` or `IconMoney` from `subjectevents`. Alternatively, set only `IconURL` to an HTTPS image URL (up to 1024 bytes, no credentials or fragment). The browser loads this image directly. Both inputs together are invalid. When omitted, project writes use `info` and installation writes use their declared presentation. A built-in icon returns both its name and its resolved URL. Replay the original input on a timeout.
+Choose `IconInfo`, `IconWarn`, `IconError`, `IconSettings` or `IconMoney` from `contactevents`. Alternatively, set only `IconURL` to an HTTPS image URL (up to 1024 bytes, no credentials or fragment). The browser loads this image directly. Both inputs together are invalid. When omitted, project writes use `info` and installation writes use their declared presentation. A built-in icon returns both its name and its resolved URL. Replay the original input on a timeout.
 
 ### Integration quota usage
 
@@ -1001,7 +1021,7 @@ The billing service authorizes storage producers separately. Send decimal
 byte-seconds, Unix seconds aligned to the hour and shard 0–63. Retry the
 identical window until acknowledged. Do not mix it with event counters.
 
-CRM.EnsureSubjectIdentities sends 1–128 distinct keys in one project and namespace.
-Existing subjects keep their names. The oldest match wins. Optional array union and
-prefix + subject ID writes share the transaction. Retry the identical batch after
+CRM.EnsureContactIdentities sends 1–128 distinct keys in one project and namespace.
+Existing contacts keep their names. The oldest match wins. Optional array union and
+prefix + contact ID writes share the transaction. Retry the identical batch after
 unknown outcomes. Requires CRM ensure-identities v1, crm.write and variables.write.

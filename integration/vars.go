@@ -11,11 +11,11 @@ import (
 
 // Vars is the platform's {{vars}} envelope. Variables are grouped by owner;
 // projectId and the optional runtime namespaces are supplied by execution.
-// Bare references always select Subject, never Project or Integrations.
+// Bare references always select Contact, never Project or Integrations.
 type Vars struct {
 	ProjectID        string                    `json:"projectId,omitempty"`
 	Project          map[string]any            `json:"project"`
-	Subject          map[string]any            `json:"subject"`
+	Contact          map[string]any            `json:"contact"`
 	Integrations     map[string]map[string]any `json:"integrations"`
 	Context          map[string]any            `json:"context,omitempty"`
 	IntegrationState map[string]any            `json:"integrationState,omitempty"`
@@ -45,16 +45,16 @@ func ParseVars(raw json.RawMessage) (Vars, error) {
 // mutated concurrently with lookups.
 func (v Vars) Values() variables.Values {
 	return variables.Values{
-		Subject: v.Subject, Project: v.Project, Integrations: v.Integrations,
+		Contact: v.Contact, Project: v.Project, Integrations: v.Integrations,
 		ProjectID: v.ProjectID, Context: v.Context, IntegrationState: v.IntegrationState,
 	}
 }
 
-// Lookup resolves one aheronVarsV1 reference without braces. For callers that
+// Lookup resolves one aheronVarsV2 reference without braces. For callers that
 // need to distinguish invalid syntax from missing values, parse it using
-// variables.ParseReferenceV1 and call Values().Lookup.
+// variables.ParseReferenceV2 and call Values().Lookup.
 func (v Vars) Lookup(key string) (any, bool) {
-	ref, err := variables.ParseReferenceV1(key)
+	ref, err := variables.ParseReferenceV2(key)
 	if err != nil {
 		return nil, false
 	}
@@ -62,7 +62,7 @@ func (v Vars) Lookup(key string) (any, bool) {
 	return value, found && err == nil
 }
 
-// Substitute renders settings using aheronVarsV1. Missing references become
+// Substitute renders settings using aheronVarsV2. Missing references become
 // empty text; malformed templates must be reported to the operator. Exporters
 // must resolve definitions using Template.Parts, not runtime values.
 func (v Vars) Substitute(template string) (string, error) {
@@ -72,7 +72,7 @@ func (v Vars) Substitute(template string) (string, error) {
 // SubstituteFunc escapes each substituted value once, leaving literal text
 // unchanged. Substituted strings are never reparsed as variable expressions.
 func (v Vars) SubstituteFunc(template string, escape func(string) string) (string, error) {
-	parsed, err := variables.ParseV1(template)
+	parsed, err := variables.ParseV2(template)
 	if err != nil {
 		return "", err
 	}

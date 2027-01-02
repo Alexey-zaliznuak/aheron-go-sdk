@@ -69,9 +69,9 @@ func TestAnalyticsResourcePathsAndExactValues(t *testing.T) {
 		}
 	}
 	wantQuery = ""
-	wantPath = folder + "/subjects/" + otherID
-	response = AnalyticsSubject{Audiences: []string{schemeID}, Sequence: 3}
-	if _, e := a.Subject(ctx, projectID, schemeID, otherID); e != nil {
+	wantPath = folder + "/contacts/" + otherID
+	response = AnalyticsContact{Audiences: []string{schemeID}, Sequence: 3}
+	if _, e := a.Contact(ctx, projectID, schemeID, otherID); e != nil {
 		t.Fatal(e)
 	}
 	wantPath += "/metrics/" + projectID
@@ -92,8 +92,8 @@ func TestAnalyticsResourcePathsAndExactValues(t *testing.T) {
 		t.Fatal(q, e)
 	}
 	wantPath = folder + "/commands"
-	response = AnalyticsReceipt{OperationID: projectID, AcceptedAt: now, EventIDs: []string{otherID}, SubjectSequence: 4}
-	command := AnalyticsCommand{OperationID: projectID, SubjectID: otherID, Increments: []AnalyticsIncrement{{MetricID: schemeID, Delta: 3}}}
+	response = AnalyticsReceipt{OperationID: projectID, AcceptedAt: now, EventIDs: []string{otherID}, ContactSequence: 4}
+	command := AnalyticsCommand{OperationID: projectID, ContactID: otherID, Increments: []AnalyticsIncrement{{MetricID: schemeID, Delta: 3}}}
 	for i := 0; i < 2; i++ {
 		if _, e := a.Apply(ctx, projectID, schemeID, command); e != nil {
 			t.Fatal(e)
@@ -107,7 +107,7 @@ func TestAnalyticsResourcePathsAndExactValues(t *testing.T) {
 	d.Panels = []AnalyticsDashboardPanel{
 		{ID: otherID, Name: "Styled", MetricID: schemeID, Calculation: "sum", Interval: "day", View: "lines", Appearance: &AnalyticsDashboardAppearance{Width: "half", Height: &height, LineWidth: &lineWidth, PointSize: &pointSize, ShowPoints: &visible, ShowLegend: &visible, SeriesColors: map[string]string{"all": "#abcdef"}}},
 		{ID: otherID, Name: "Participants", Type: "stageStat", StageSetID: schemeID, StageMeasure: "participants"},
-		{ID: projectID, Name: "Reached", Type: "stageStat", StageSetID: schemeID, StageID: otherID, StageMeasure: "uniqueSubjects"},
+		{ID: projectID, Name: "Reached", Type: "stageStat", StageSetID: schemeID, StageID: otherID, StageMeasure: "uniqueContacts"},
 		{ID: schemeID, Name: "Graph", Type: "stageGraph", StageSetID: schemeID},
 		{ID: otherID, Name: "Conversion", Type: "stageConversion", StageSetID: schemeID, FromStageID: projectID, ToStageID: otherID},
 	}
@@ -145,7 +145,7 @@ func TestAnalyticsUnknownOutcomeNoReplayAndDisabledValue(t *testing.T) {
 	}))
 	defer api.Close()
 	a := clientFor(t, api, provider(t, testToken("analytics"))).Analytics
-	_, e := a.Apply(context.Background(), projectID, schemeID, AnalyticsCommand{OperationID: projectID, SubjectID: otherID})
+	_, e := a.Apply(context.Background(), projectID, schemeID, AnalyticsCommand{OperationID: projectID, ContactID: otherID})
 	if e == nil || calls != 1 || strings.Contains(e.Error(), "SECRET") {
 		t.Fatal(e, calls)
 	}
@@ -180,7 +180,7 @@ func TestAnalyticsRejectsMalformedReceiptsAndNumericValues(t *testing.T) {
 		t.Fatal(e)
 	}
 	body = AnalyticsReceipt{OperationID: otherID, AcceptedAt: time.Now(), EventIDs: []string{projectID}}
-	if _, e := c.Analytics.Apply(context.Background(), projectID, schemeID, AnalyticsCommand{OperationID: projectID, SubjectID: otherID}); !errors.Is(e, ErrResponse) {
+	if _, e := c.Analytics.Apply(context.Background(), projectID, schemeID, AnalyticsCommand{OperationID: projectID, ContactID: otherID}); !errors.Is(e, ErrResponse) {
 		t.Fatal(e)
 	}
 	var out AnalyticsIndividualValue

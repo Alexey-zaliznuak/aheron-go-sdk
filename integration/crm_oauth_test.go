@@ -17,7 +17,7 @@ import (
 )
 
 const crmOAuthProject = "11111111-1111-1111-1111-111111111111"
-const crmOAuthSubject = "22222222-2222-2222-2222-222222222222"
+const crmOAuthContact = "22222222-2222-2222-2222-222222222222"
 const crmOAuthIntegration = "33333333-3333-3333-3333-333333333333"
 
 func crmOAuthFixture(t *testing.T, handler http.HandlerFunc) *CRMClient {
@@ -32,7 +32,7 @@ func crmOAuthFixture(t *testing.T, handler http.HandlerFunc) *CRMClient {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := New(Config{CRMURL: server.URL + "/api/crm", APIKey: "ahr_proj_must_not_be_sent", CRMOAuth: &CRMOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthSubject, HTTPClient: server.Client()}})
+	c, err := New(Config{CRMURL: server.URL + "/api/crm", APIKey: "ahr_proj_must_not_be_sent", CRMOAuth: &CRMOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthContact, HTTPClient: server.Client()}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func crmOAuthIssue(t *testing.T, w http.ResponseWriter, r *http.Request, n int) 
 	if err := r.ParseForm(); err != nil {
 		t.Fatal(err)
 	}
-	if r.Form.Get("audience") != "crm" || r.Form.Get("projectId") != crmOAuthProject || r.Form.Get("installationId") != crmOAuthSubject {
+	if r.Form.Get("audience") != "crm" || r.Form.Get("projectId") != crmOAuthProject || r.Form.Get("installationId") != crmOAuthContact {
 		t.Error("wrong CRM token binding")
 	}
 	raw := make([]byte, 32)
@@ -65,32 +65,32 @@ func TestCRMOAuthTypedMethods(t *testing.T) {
 		status                          int
 		call                            func(*CRMClient) error
 	}{
-		{"upsert", "POST", "subjects/upsert", "crm.write", `{"created":true,"subject":{"id":"` + crmOAuthSubject + `","projectId":"` + crmOAuthProject + `"},"values":[]}`, 201, func(c *CRMClient) error {
-			return crmCallError(c.UpsertSubject(ctx, crmOAuthProject, UpsertSubjectParams{Find: []Field{{Field: "displayName", Value: "name"}}}))
+		{"upsert", "POST", "contacts/upsert", "crm.write", `{"created":true,"contact":{"id":"` + crmOAuthContact + `","projectId":"` + crmOAuthProject + `"},"values":[]}`, 201, func(c *CRMClient) error {
+			return crmCallError(c.UpsertContact(ctx, crmOAuthProject, UpsertContactParams{Find: []Field{{Field: "displayName", Value: "name"}}}))
 		}},
-		{"upsertVariables", "POST", "subjects/upsert", "crm.write variables.write", `{"created":false,"subject":{},"values":[]}`, 200, func(c *CRMClient) error {
-			return crmCallError(c.UpsertSubject(ctx, crmOAuthProject, UpsertSubjectParams{Find: []Field{{Field: "displayName", Value: "name"}}, Update: []Field{{Field: "variable", Value: 1}}}))
+		{"upsertVariables", "POST", "contacts/upsert", "crm.write variables.write", `{"created":false,"contact":{},"values":[]}`, 200, func(c *CRMClient) error {
+			return crmCallError(c.UpsertContact(ctx, crmOAuthProject, UpsertContactParams{Find: []Field{{Field: "displayName", Value: "name"}}, Update: []Field{{Field: "variable", Value: 1}}}))
 		}},
-		{"getSubject", "GET", "subjects/" + crmOAuthSubject, "crm.read", `{"id":"` + crmOAuthSubject + `","projectId":"` + crmOAuthProject + `"}`, 200, func(c *CRMClient) error { return crmCallError(c.GetSubject(ctx, crmOAuthProject, crmOAuthSubject)) }},
-		{"listValues", "GET", "subjects/" + crmOAuthSubject + "/variable-values", "crm.read", "[]", 200, func(c *CRMClient) error {
-			return crmCallError(c.ListSubjectVariables(ctx, crmOAuthProject, crmOAuthSubject))
+		{"getContact", "GET", "contacts/" + crmOAuthContact, "crm.read", `{"id":"` + crmOAuthContact + `","projectId":"` + crmOAuthProject + `"}`, 200, func(c *CRMClient) error { return crmCallError(c.GetContact(ctx, crmOAuthProject, crmOAuthContact)) }},
+		{"listValues", "GET", "contacts/" + crmOAuthContact + "/variable-values", "crm.read", "[]", 200, func(c *CRMClient) error {
+			return crmCallError(c.ListContactVariables(ctx, crmOAuthProject, crmOAuthContact))
 		}},
-		{"setValues", "PUT", "subjects/" + crmOAuthSubject + "/variable-values", "variables.write", "[]", 200, func(c *CRMClient) error {
-			return crmCallError(c.SetSubjectVariables(ctx, crmOAuthProject, crmOAuthSubject, []VariableValue{{VariableDefinitionID: crmOAuthIntegration, Value: 1}}))
+		{"setValues", "PUT", "contacts/" + crmOAuthContact + "/variable-values", "variables.write", "[]", 200, func(c *CRMClient) error {
+			return crmCallError(c.SetContactVariables(ctx, crmOAuthProject, crmOAuthContact, []VariableValue{{VariableDefinitionID: crmOAuthIntegration, Value: 1}}))
 		}},
 		{"listDefinitions", "GET", "variable-definitions", "crm.read", "[]", 200, func(c *CRMClient) error {
 			return crmCallError(c.ListVariableDefinitions(ctx, crmOAuthProject, ListVariableDefinitionsParams{OwnerType: "integration", IntegrationID: crmOAuthIntegration}))
 		}},
-		{"getDefinition", "GET", "variable-definitions/" + crmOAuthSubject, "crm.read", "{}", 200, func(c *CRMClient) error {
-			return crmCallError(c.GetVariableDefinition(ctx, crmOAuthProject, crmOAuthSubject))
+		{"getDefinition", "GET", "variable-definitions/" + crmOAuthContact, "crm.read", "{}", 200, func(c *CRMClient) error {
+			return crmCallError(c.GetVariableDefinition(ctx, crmOAuthProject, crmOAuthContact))
 		}},
 		{"createDefinition", "POST", "variable-definitions", "variables.write", "{}", 201, func(c *CRMClient) error {
 			return crmCallError(c.CreateVariableDefinition(ctx, crmOAuthProject, CreateVariableDefinitionParams{Name: "Name", Key: "key", Type: "string"}))
 		}},
-		{"updateDefinition", "PATCH", "variable-definitions/" + crmOAuthSubject, "variables.write", "{}", 200, func(c *CRMClient) error {
-			return crmCallError(c.UpdateVariableDefinition(ctx, crmOAuthProject, crmOAuthSubject, UpdateVariableDefinitionParams{Name: &name}))
+		{"updateDefinition", "PATCH", "variable-definitions/" + crmOAuthContact, "variables.write", "{}", 200, func(c *CRMClient) error {
+			return crmCallError(c.UpdateVariableDefinition(ctx, crmOAuthProject, crmOAuthContact, UpdateVariableDefinitionParams{Name: &name}))
 		}},
-		{"deleteDefinition", "DELETE", "variable-definitions/" + crmOAuthSubject, "variables.write", "", 204, func(c *CRMClient) error { return c.DeleteVariableDefinition(ctx, crmOAuthProject, crmOAuthSubject) }},
+		{"deleteDefinition", "DELETE", "variable-definitions/" + crmOAuthContact, "variables.write", "", 204, func(c *CRMClient) error { return c.DeleteVariableDefinition(ctx, crmOAuthProject, crmOAuthContact) }},
 		{"ensureDefinition", "POST", "variable-definitions", "variables.write", "reflected-secret", 409, func(c *CRMClient) error {
 			return c.EnsureVariableDefinition(ctx, crmOAuthProject, CreateVariableDefinitionParams{Name: "Name", Key: "key", Type: "string"})
 		}},
@@ -101,19 +101,19 @@ func TestCRMOAuthTypedMethods(t *testing.T) {
 			return c.EnsureIntegrationVariableDefinition(ctx, crmOAuthProject, crmOAuthIntegration, CreateVariableDefinitionParams{Name: "Name", Key: "key", Type: "string"})
 		}},
 		{"listTags", "GET", "tags", "crm.read", "[]", 200, func(c *CRMClient) error { return crmCallError(c.ListTags(ctx, crmOAuthProject)) }},
-		{"listSubjectTags", "GET", "subjects/" + crmOAuthSubject + "/tags", "crm.read", "[]", 200, func(c *CRMClient) error {
-			return crmCallError(c.ListSubjectTags(ctx, crmOAuthProject, crmOAuthSubject))
+		{"listContactTags", "GET", "contacts/" + crmOAuthContact + "/tags", "crm.read", "[]", 200, func(c *CRMClient) error {
+			return crmCallError(c.ListContactTags(ctx, crmOAuthProject, crmOAuthContact))
 		}},
-		{"updateSubjectTags", "PATCH", "subjects/" + crmOAuthSubject + "/tags", "crm.write", "[]", 200, func(c *CRMClient) error {
-			return crmCallError(c.UpdateSubjectTags(ctx, crmOAuthProject, crmOAuthSubject, UpdateSubjectTagsParams{AddTags: []string{crmOAuthIntegration}}))
+		{"updateContactTags", "PATCH", "contacts/" + crmOAuthContact + "/tags", "crm.write", "[]", 200, func(c *CRMClient) error {
+			return crmCallError(c.UpdateContactTags(ctx, crmOAuthProject, crmOAuthContact, UpdateContactTagsParams{AddTags: []string{crmOAuthIntegration}}))
 		}},
 		{"createTag", "POST", "tags", "crm.write", "{}", 201, func(c *CRMClient) error {
 			return crmCallError(c.CreateTag(ctx, crmOAuthProject, CreateTagParams{Name: "Name"}))
 		}},
-		{"updateTag", "PATCH", "tags/" + crmOAuthSubject, "crm.write", "{}", 200, func(c *CRMClient) error {
-			return crmCallError(c.UpdateTag(ctx, crmOAuthProject, crmOAuthSubject, UpdateTagParams{Name: &name}))
+		{"updateTag", "PATCH", "tags/" + crmOAuthContact, "crm.write", "{}", 200, func(c *CRMClient) error {
+			return crmCallError(c.UpdateTag(ctx, crmOAuthProject, crmOAuthContact, UpdateTagParams{Name: &name}))
 		}},
-		{"deleteTag", "DELETE", "tags/" + crmOAuthSubject, "crm.write", "", 204, func(c *CRMClient) error { return c.DeleteTag(ctx, crmOAuthProject, crmOAuthSubject) }},
+		{"deleteTag", "DELETE", "tags/" + crmOAuthContact, "crm.write", "", 204, func(c *CRMClient) error { return c.DeleteTag(ctx, crmOAuthProject, crmOAuthContact) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -193,7 +193,7 @@ func TestCRMOAuthRetryBoundary(t *testing.T) {
 			})
 			var err error
 			if strings.HasPrefix(name, "write") {
-				_, err = c.SetSubjectVariables(t.Context(), crmOAuthProject, crmOAuthSubject, []VariableValue{{VariableDefinitionID: crmOAuthIntegration, Value: 1}})
+				_, err = c.SetContactVariables(t.Context(), crmOAuthProject, crmOAuthContact, []VariableValue{{VariableDefinitionID: crmOAuthIntegration, Value: 1}})
 			} else {
 				_, err = c.ListTags(t.Context(), crmOAuthProject)
 			}
@@ -226,12 +226,12 @@ func TestCRMOAuthBindingAndResponse(t *testing.T) {
 		t.Error("invalid binding reached network")
 		w.WriteHeader(500)
 	})
-	for _, id := range []string{crmOAuthSubject, crmOAuthProject + "/../" + crmOAuthSubject} {
+	for _, id := range []string{crmOAuthContact, crmOAuthProject + "/../" + crmOAuthContact} {
 		if _, err := c.ListTags(t.Context(), id); !errors.Is(err, integrationoauth.ErrRequest) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := c.GetSubject(t.Context(), crmOAuthProject, "../tags"); !errors.Is(err, integrationoauth.ErrRequest) {
+	if _, err := c.GetContact(t.Context(), crmOAuthProject, "../tags"); !errors.Is(err, integrationoauth.ErrRequest) {
 		t.Fatal(err)
 	}
 	if _, err := New(Config{CRMOAuth: &CRMOAuthConfig{}}); err == nil {
@@ -263,7 +263,7 @@ func TestCRMOAuthDecodeDoesNotReflectSecrets(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"createdAt":"reflected-secret"}`))
 	})
-	_, err := c.GetSubject(t.Context(), crmOAuthProject, crmOAuthSubject)
+	_, err := c.GetContact(t.Context(), crmOAuthProject, crmOAuthContact)
 	if !errors.Is(err, errCRMOAuthResponse) || strings.Contains(err.Error(), "secret") {
 		t.Fatalf("unsafe decode error: %v", err)
 	}

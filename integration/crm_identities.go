@@ -13,7 +13,7 @@ type IdentityItem struct {
 }
 
 // IdentityBatch uses two string variables for (namespace,key). Optional
-// mutations append a unique string and set a string to prefix + subject UUID.
+// mutations append a unique string and set a string to prefix + contact UUID.
 type IdentityBatch struct {
 	IntegrationID  string         `json:"integrationId,omitempty"`
 	NamespaceField string         `json:"namespaceField"`
@@ -28,12 +28,12 @@ type IdentityBatch struct {
 
 type IdentityResult struct {
 	Key       string `json:"key"`
-	SubjectID string `json:"subjectId"`
+	ContactID string `json:"contactId"`
 	Created   bool   `json:"created"`
 }
 
-// EnsureSubjectIdentities atomically ensures 1..128 distinct keys, in input order.
-func (c *CRMClient) EnsureSubjectIdentities(ctx context.Context, projectID string, batch IdentityBatch) ([]IdentityResult, error) {
+// EnsureContactIdentities atomically ensures 1..128 distinct keys, in input order.
+func (c *CRMClient) EnsureContactIdentities(ctx context.Context, projectID string, batch IdentityBatch) ([]IdentityResult, error) {
 	if projectID == "" || len(batch.Items) == 0 || len(batch.Items) > 128 {
 		return nil, fmt.Errorf("integration: expected project and 1..128 identities")
 	}
@@ -41,7 +41,7 @@ func (c *CRMClient) EnsureSubjectIdentities(ctx context.Context, projectID strin
 	if err != nil {
 		return nil, err
 	}
-	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/subjects/ensure-identities", nil, body, false)
+	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/contacts/ensure-identities", nil, body, false)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (c *CRMClient) EnsureSubjectIdentities(ctx context.Context, projectID strin
 		return nil, fmt.Errorf("integration: incomplete identity results")
 	}
 	for i, row := range out {
-		if row.Key != batch.Items[i].Key || row.SubjectID == "" {
+		if row.Key != batch.Items[i].Key || row.ContactID == "" {
 			return nil, fmt.Errorf("integration: mismatched identity result")
 		}
 	}

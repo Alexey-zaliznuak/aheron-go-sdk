@@ -9,7 +9,7 @@ import (
 
 func TestEventHashAndIdentity(t *testing.T) {
 	p, c, s, ec := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	e := Event{EventID: uuid.New(), SchemaVersion: SchemaVersion, Source: SourceMessengers, Kind: KindSend, ProjectID: p, CampaignID: c, SubjectID: s, DeliveryID: DeliveryID(ec, 3), SourceEntityID: ec.String(), SourceRevision: 1, OccurredAt: time.Now().UTC().Truncate(time.Microsecond), Payload: json.RawMessage(`{"state":"sent","n":9007199254740993}`)}
+	e := Event{EventID: uuid.New(), SchemaVersion: SchemaVersion, Source: SourceMessengers, Kind: KindSend, ProjectID: p, CampaignID: c, ContactID: s, DeliveryID: DeliveryID(ec, 3), SourceEntityID: ec.String(), SourceRevision: 1, OccurredAt: time.Now().UTC().Truncate(time.Microsecond), Payload: json.RawMessage(`{"state":"sent","n":9007199254740993}`)}
 	first, err := e.Hash()
 	if err != nil {
 		t.Fatal(err)

@@ -12,7 +12,7 @@ func TestProvisionRequestOwnershipAndValues(t *testing.T) {
 	}
 	for _, change := range []func(*ProvisionRequest){
 		func(r *ProvisionRequest) { r.Kind = "integrationVariable" },
-		func(r *ProvisionRequest) { r.Kind = "subjectVariable" },
+		func(r *ProvisionRequest) { r.Kind = "contactVariable" },
 		func(r *ProvisionRequest) { r.Action = "reuse" },
 		func(r *ProvisionRequest) { r.Value = nil },
 		func(r *ProvisionRequest) { r.Value = []byte(`"12"`) },
@@ -31,9 +31,9 @@ func TestProvisionRequestOwnershipAndValues(t *testing.T) {
 	if base.Validate() != nil {
 		t.Fatal("explicit null rejected")
 	}
-	subject := ProvisionRequest{Kind: "subjectVariable", Action: "create", Key: "name", Name: "Name", ValueType: "string"}
-	if subject.Validate() != nil {
-		t.Fatal("empty subject definition rejected")
+	contact := ProvisionRequest{Kind: "contactVariable", Action: "create", Key: "name", Name: "Name", ValueType: "string"}
+	if contact.Validate() != nil {
+		t.Fatal("empty contact definition rejected")
 	}
 	tag := ProvisionRequest{Kind: "tag", Action: "create", Key: "Paid-Key", Name: "Paid"}
 	if tag.Validate() != nil {
@@ -57,7 +57,7 @@ func TestProvisionDigestAndReceipt(t *testing.T) {
 	if da == db {
 		t.Fatal("large integers rounded")
 	}
-	request := ProvisionRequest{Kind: "subjectVariable", Action: "reuse", ID: "10000000-0000-4000-8000-000000000001", Key: "name", ValueType: "string"}
+	request := ProvisionRequest{Kind: "contactVariable", Action: "reuse", ID: "10000000-0000-4000-8000-000000000001", Key: "name", ValueType: "string"}
 	result := ProvisionResult{Kind: request.Kind, ID: request.ID, Key: request.Key, ValueType: request.ValueType}
 	if request.Validate() != nil || result.Validate(request) != nil {
 		t.Fatal("valid reuse rejected")

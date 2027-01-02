@@ -4,7 +4,7 @@
 //   - Outbound (integration -> platform): a Client that calls the platform's
 //     OAuth endpoints — resolve a parked integrationAction step, activate a
 //     trigger, list trigger instances, publish the integration's own catalog
-//     manifest — plus a CRM client for reading/writing subject data.
+//     manifest — plus a CRM client for reading/writing contact data.
 //   - Inbound (platform -> integration): a Verifier that authenticates the
 //     signed requests the platform sends to the integration backend (lifecycle and
 //     action), so handlers run only on verified bodies they decode themselves.

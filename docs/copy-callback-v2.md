@@ -14,19 +14,19 @@ builder := schemetransfer.NewCopyBuilder(preparedSettings)
 builder.Resource("/channelId", "channels")
 builder.Template("/text")
 if preparedSettings.WaitReply != nil && preparedSettings.WaitReply.SaveTextTo != "" {
-    builder.SubjectVariable("/waitReply/saveTextTo", "string", "write")
+    builder.ContactVariable("/waitReply/saveTextTo", "string", "write")
 }
 return builder.Build()
 ```
 
 The private callback response has `protocolVersion: 2`, `settings`, `plan` and
 `issues`. The plan contains `references`, `templates` (JSON Pointers with the
-`aheronVarsV1` dialect), and optional `implicitResources` for unavoidable output
+`aheronVarsV2` dialect), and optional `implicitResources` for unavoidable output
 variables that are not configurable in settings. Each reference carries a path,
 resource selector, original JSON value and read/write encoding. The corresponding
 settings value is null. This response is **not a public template**.
 
-`Resource` selects an integration source. `SubjectVariable` marks a variable key,
+`Resource` selects an integration source. `ContactVariable` marks a variable key,
 including write targets that have no `{{...}}`. `Reference` supports project
 variables, tags and explicit ID/key encodings. `ResourceList` marks each existing
 element of a list, preserving count, order and duplicates. The platform groups

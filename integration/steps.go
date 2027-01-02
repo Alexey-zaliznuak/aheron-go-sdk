@@ -49,7 +49,7 @@ type ResolveOptions struct {
 // It correlates by the ExecutionContext (id + version) the platform sent in the
 // action request body, so pass the ExecutionContext decoded from that body.
 // output must be one of the block's declared outputs; variables optionally
-// persists values (subject variables by bare key, project variables under a
+// persists values (contact variables by bare key, project variables under a
 // "project." prefix) and may be nil.
 //
 // The platform verifies authorization, ownership and version, then returns 202
@@ -95,11 +95,11 @@ func (c *StepsClient) ResolveWithOptions(ctx context.Context, ec ExecutionContex
 	return c.oauth.resolveStep(ctx, ec, body, len(variables) != 0, options)
 }
 
-// Reactivate re-routes the subject through the step's chosen output even after
+// Reactivate re-routes the contact through the step's chosen output even after
 // the context has moved on — "the user pressed an old button again" semantics.
 // Unlike Resolve there is no correlation: the platform ignores the context's
 // current status/version, checks only that the integration owns ec.StepID, and
-// overwrites the subject's position on the output edge's branch (like a trigger
+// overwrites the contact's position on the output edge's branch (like a trigger
 // activation). Pass the ExecutionContext the platform sent when the step
 // originally ran; ID, StepID and output are required. variables optionally
 // persists values, as in Resolve.

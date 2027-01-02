@@ -66,7 +66,7 @@ client, err := integration.New(integration.Config{
 ```
 
 Audience фиксирован: `crm`. Все существующие методы CRMClient, включая Ensure,
-получают OAuth-токены: чтение — `crm.read`, subjects/tags — `crm.write`, изменение
+получают OAuth-токены: чтение — `crm.read`, contacts/tags — `crm.write`, изменение
 переменных и их определений — `variables.write`. Upsert запрашивает дополнительно
 `variables.write`, если create/update содержат поля переменных; built-in
 displayName/description этого дополнительного scope не требуют.
@@ -77,7 +77,7 @@ ProjectID каждого вызова должен точно совпадать
 (Provider общий); для project API key нужен отдельный клиент без CRMOAuth.
 
 После 401 SDK один раз обновляет токен и повторяет чтение. Такой же повтор
-разрешён для AppendSubjectEvent, поскольку CRM сохраняет запись под стабильным
+разрешён для AppendContactEvent, поскольку CRM сохраняет запись под стабильным
 idempotencyKey. Новый append возвращает HTTP 201, повтор — HTTP 200 и исходную запись.
 HTTP 409 означает разное содержимое под одним ключом. Для остальных записей,
 включая PUT, PATCH, DELETE и Ensure, SDK передаёт ошибку вызывающему коду.

@@ -27,7 +27,7 @@ const (
 
 // Event identity, source revision, occurrence time and payload are immutable.
 // Retries republish the exact same event. A reused ID with a different hash is
-// an integrity error, never an update. SubjectID is zero for audience envelopes.
+// an integrity error, never an update. ContactID is zero for audience envelopes.
 type Event struct {
 	EventID        uuid.UUID       `json:"eventId"`
 	SchemaVersion  uint32          `json:"schemaVersion"`
@@ -35,7 +35,7 @@ type Event struct {
 	Kind           string          `json:"kind"`
 	ProjectID      uuid.UUID       `json:"projectId"`
 	CampaignID     uuid.UUID       `json:"campaignId"`
-	SubjectID      uuid.UUID       `json:"subjectId,omitempty"`
+	ContactID      uuid.UUID       `json:"contactId,omitempty"`
 	DeliveryID     uuid.UUID       `json:"deliveryId,omitempty"`
 	SourceEntityID string          `json:"sourceEntityId"`
 	SourceRevision uint64          `json:"sourceRevision"`
@@ -45,7 +45,7 @@ type Event struct {
 
 type AudiencePage struct {
 	CampaignCreatedAt   time.Time   `json:"campaignCreatedAt"`
-	SubjectIDs          []uuid.UUID `json:"subjectIds"`
+	ContactIDs          []uuid.UUID `json:"contactIds"`
 	PreparationRequired bool        `json:"preparationRequired,omitempty"`
 }
 
@@ -59,7 +59,7 @@ type SnapshotComplete struct {
 // accepted. Do not reconstruct it from a context that may have been restarted.
 type Context struct {
 	CampaignID         uuid.UUID    `json:"campaignId"`
-	SubjectID          uuid.UUID    `json:"subjectId"`
+	ContactID          uuid.UUID    `json:"contactId"`
 	DeliveryID         uuid.UUID    `json:"deliveryId"`
 	ExecutionContextID uuid.UUID    `json:"executionContextId"`
 	ContextVersion     int64        `json:"contextVersion"`
@@ -72,8 +72,8 @@ type Context struct {
 // DeliveryObservation changes exactly the dimension selected by Event.Kind.
 // State/revision of dispatch, send and resolve must never overwrite one another.
 // ErrorClass is a bounded classifier; ErrorCode is a platform code, never a
-// reflected error body. SubjectID in the envelope is the scenario participant;
-// RecipientSubjectID identifies the actual addressee (which may be different).
+// reflected error body. ContactID in the envelope is the scenario participant;
+// RecipientContactID identifies the actual addressee (which may be different).
 type DeliveryObservation struct {
 	ExecutionContextID  uuid.UUID    `json:"executionContextId"`
 	ContextVersion      int64        `json:"contextVersion"`
@@ -83,7 +83,7 @@ type DeliveryObservation struct {
 	DialogID            *uuid.UUID   `json:"dialogId,omitempty"`
 	MessageID           *uuid.UUID   `json:"messageId,omitempty"`
 	PeerID              *uuid.UUID   `json:"peerId,omitempty"`
-	RecipientSubjectID  *uuid.UUID   `json:"recipientSubjectId,omitempty"`
+	RecipientContactID  *uuid.UUID   `json:"recipientContactId,omitempty"`
 	RecipientKind       string       `json:"recipientKind,omitempty"`
 	ExternalRecipientID string       `json:"externalRecipientId,omitempty"`
 	Platform            string       `json:"platform,omitempty"`
@@ -104,16 +104,16 @@ func DeliveryID(executionContextID uuid.UUID, contextVersion int64) uuid.UUID {
 	return uuid.NewSHA1(executionContextID, []byte("send-message:"+strconv.FormatInt(contextVersion, 10)))
 }
 
-func AudienceSubjectEventID(sourceEventID, subjectID uuid.UUID) uuid.UUID {
-	return uuid.NewSHA1(sourceEventID, []byte(subjectID.String()))
+func AudienceContactEventID(sourceEventID, contactID uuid.UUID) uuid.UUID {
+	return uuid.NewSHA1(sourceEventID, []byte(contactID.String()))
 }
 
 func ObservationEventID(deliveryID uuid.UUID, kind string, revision uint64) uuid.UUID {
 	return uuid.NewSHA1(deliveryID, []byte(kind+":"+strconv.FormatUint(revision, 10)))
 }
 
-func Bucket(projectID, subjectID uuid.UUID) uint8 {
-	h := sha256.Sum256([]byte(projectID.String() + ":" + subjectID.String()))
+func Bucket(projectID, contactID uuid.UUID) uint8 {
+	h := sha256.Sum256([]byte(projectID.String() + ":" + contactID.String()))
 	return h[0] & 63
 }
 
@@ -153,11 +153,11 @@ func (e Event) Validate() error {
 			return fmt.Errorf("campaign: invalid audience source")
 		}
 	case KindDispatch:
-		if e.Source != SourceExecution || e.SubjectID == uuid.Nil || e.DeliveryID == uuid.Nil {
+		if e.Source != SourceExecution || e.ContactID == uuid.Nil || e.DeliveryID == uuid.Nil {
 			return fmt.Errorf("campaign: invalid dispatch source")
 		}
 	case KindSend, KindResolve:
-		if e.Source != SourceMessengers || e.SubjectID == uuid.Nil || e.DeliveryID == uuid.Nil {
+		if e.Source != SourceMessengers || e.ContactID == uuid.Nil || e.DeliveryID == uuid.Nil {
 			return fmt.Errorf("campaign: invalid delivery source")
 		}
 	default:

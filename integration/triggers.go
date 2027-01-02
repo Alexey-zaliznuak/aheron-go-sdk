@@ -21,21 +21,21 @@ type TriggersClient struct {
 	oauth *executionOAuth
 }
 
-// ActivateParams starts a trigger for a subject in a project. The subject is
+// ActivateParams starts a trigger for a contact in a project. The contact is
 // addressed in exactly one of two mutually exclusive modes:
 //
-//   - by the platform's internal SubjectID (a uuid you already know); or
-//   - by the integration's own external identity: IntegrationSubjectID (plus an
-//     optional IntegrationSubjectType, defaulting server-side to "user"), which
-//     the platform resolves to a subject through the CRM.
+//   - by the platform's internal ContactID (a uuid you already know); or
+//   - by the integration's own external identity: IntegrationContactID (plus an
+//     optional IntegrationContactType, defaulting server-side to "user"), which
+//     the platform resolves to a contact through the CRM.
 //
 // ActivationKey selects which declared trigger(s) fire.
 type ActivateParams struct {
 	ProjectID              string
 	ActivationKey          string
-	SubjectID              string
-	IntegrationSubjectType string
-	IntegrationSubjectID   string
+	ContactID              string
+	IntegrationContactType string
+	IntegrationContactID   string
 	Event                  *ActivationEvent
 	// Metadata is this integration's namespace object. The platform places it
 	// under context.metadata.<integrationSlug> on the activated branch.
@@ -63,9 +63,9 @@ type ActivationResult struct {
 type activateBody struct {
 	ProjectID              string           `json:"projectId"`
 	ActivationKey          string           `json:"activationKey"`
-	SubjectID              string           `json:"subjectId,omitempty"`
-	IntegrationSubjectType string           `json:"integrationSubjectType,omitempty"`
-	IntegrationSubjectID   string           `json:"integrationSubjectId,omitempty"`
+	ContactID              string           `json:"contactId,omitempty"`
+	IntegrationContactType string           `json:"integrationContactType,omitempty"`
+	IntegrationContactID   string           `json:"integrationContactId,omitempty"`
 	Event                  *ActivationEvent `json:"event,omitempty"`
 	Metadata               json.RawMessage  `json:"metadata,omitempty"`
 	IdempotencyKey         string           `json:"idempotencyKey,omitempty"`
@@ -74,7 +74,7 @@ type activateBody struct {
 // Activate fires the matching trigger(s) and returns the ids of the trigger
 // contexts that were created or refreshed (one per matching trigger step). The
 // platform verifies authorization and the installation in the project. OAuth
-// additionally checks subject ownership and does not automatically retry this
+// additionally checks contact ownership and does not automatically retry this
 // write.
 func (c *TriggersClient) Activate(ctx context.Context, p ActivateParams) ([]string, error) {
 	result, err := c.ActivateDetailed(ctx, p)
@@ -82,7 +82,7 @@ func (c *TriggersClient) Activate(ctx context.Context, p ActivateParams) ([]stri
 }
 
 // ActivateDetailed also reports whether a matching trigger was suppressed by
-// its once-per-subject policy. A zero-ID result is not necessarily an unknown
+// its once-per-contact policy. A zero-ID result is not necessarily an unknown
 // activation key.
 func (c *TriggersClient) ActivateDetailed(ctx context.Context, p ActivateParams) (ActivationResult, error) {
 	if p.ProjectID == "" {
@@ -91,18 +91,18 @@ func (c *TriggersClient) ActivateDetailed(ctx context.Context, p ActivateParams)
 	if p.ActivationKey == "" {
 		return ActivationResult{}, fmt.Errorf("integration: Activate requires ActivationKey")
 	}
-	bySubjectID := p.SubjectID != ""
-	byExternalID := p.IntegrationSubjectID != ""
-	if bySubjectID == byExternalID {
-		return ActivationResult{}, fmt.Errorf("integration: Activate requires exactly one of SubjectID or IntegrationSubjectID")
+	byContactID := p.ContactID != ""
+	byExternalID := p.IntegrationContactID != ""
+	if byContactID == byExternalID {
+		return ActivationResult{}, fmt.Errorf("integration: Activate requires exactly one of ContactID or IntegrationContactID")
 	}
 
 	body, err := json.Marshal(activateBody{
 		ProjectID:              p.ProjectID,
 		ActivationKey:          p.ActivationKey,
-		SubjectID:              p.SubjectID,
-		IntegrationSubjectType: p.IntegrationSubjectType,
-		IntegrationSubjectID:   p.IntegrationSubjectID,
+		ContactID:              p.ContactID,
+		IntegrationContactType: p.IntegrationContactType,
+		IntegrationContactID:   p.IntegrationContactID,
 		Event:                  p.Event,
 		Metadata:               p.Metadata,
 		IdempotencyKey:         p.IdempotencyKey,

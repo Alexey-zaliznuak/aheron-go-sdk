@@ -13,7 +13,7 @@ func copyFileSources() map[string]ResourceSource {
 }
 
 func TestCopyFilesPreserveListPositionsAndNativeIdentities(t *testing.T) {
-	settings := map[string]any{"fileIds": []string{"A", "B", "A"}, "text": "Привет, {{subject.name}}!"}
+	settings := map[string]any{"fileIds": []string{"A", "B", "A"}, "text": "Привет, {{contact.name}}!"}
 	b := NewCopyBuilder(settings).Template("/text")
 	for _, path := range []string{"/fileIds/0", "/fileIds/2"} {
 		b.File(path, "files", copyMediaID)
@@ -40,7 +40,7 @@ func TestCopyFilesPreserveListPositionsAndNativeIdentities(t *testing.T) {
 	if a := got["fileIds"].([]any); a[0] != "A" || a[1] != "B" || a[2] != "A" {
 		t.Fatalf("lost library IDs: %v", a)
 	}
-	if !strings.Contains(string(result.Settings), "subject.name") {
+	if !strings.Contains(string(result.Settings), "contact.name") {
 		t.Fatal("text changed")
 	}
 	if settings["fileIds"].([]string)[0] != "A" {

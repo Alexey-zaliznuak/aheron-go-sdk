@@ -11,11 +11,11 @@ type NamedTriggersClient struct {
 	client *Client
 }
 
-// NamedTriggerActivation identifies a named trigger and its subject. A nil
+// NamedTriggerActivation identifies a named trigger and its contact. A nil
 // payload omits the field. Use json.RawMessage("null") to send JSON null.
 type NamedTriggerActivation struct {
 	ActivationKey string          `json:"activationKey"`
-	SubjectID     string          `json:"subjectId"`
+	ContactID     string          `json:"contactId"`
 	Payload       json.RawMessage `json:"payload,omitempty"`
 }
 

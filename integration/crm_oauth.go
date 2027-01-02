@@ -73,21 +73,21 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 	}
 	tail := parts[2:]
 	method := req.Method
-	if len(tail) == 3 && tail[0] == "subjects" && tail[1] == "search" && tail[2] == "count" && method == http.MethodPost {
+	if len(tail) == 3 && tail[0] == "contacts" && tail[1] == "search" && tail[2] == "count" && method == http.MethodPost {
 		return c.read, []int{200}, nil
 	}
-	// Search is a read-only POST, and "search" is not a subject UUID.
-	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "batch" && method == http.MethodPost {
+	// Search is a read-only POST, and "search" is not a contact UUID.
+	if len(tail) == 2 && tail[0] == "contacts" && tail[1] == "batch" && method == http.MethodPost {
 		return c.read, []int{200}, nil
 	}
-	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "search" && method == http.MethodPost {
+	if len(tail) == 2 && tail[0] == "contacts" && tail[1] == "search" && method == http.MethodPost {
 		return c.read, []int{200}, nil
 	}
-	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "ensure-identities" && method == http.MethodPost {
+	if len(tail) == 2 && tail[0] == "contacts" && tail[1] == "ensure-identities" && method == http.MethodPost {
 		return c.writeVariables, []int{200}, nil
 	}
-	if len(tail) == 2 && tail[0] == "subjects" && tail[1] == "upsert" && method == http.MethodPost {
-		var body upsertSubjectBody
+	if len(tail) == 2 && tail[0] == "contacts" && tail[1] == "upsert" && method == http.MethodPost {
+		var body upsertContactBody
 		if json.Unmarshal(req.Body, &body) != nil {
 			return nil, nil, integrationoauth.ErrRequest
 		}
@@ -103,7 +103,7 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 	}
 	shape := strings.Join(tail, "/")
 	for _, index := range []int{1} {
-		if len(tail) > index && (tail[0] == "subjects" || tail[0] == "integrations" || (len(tail) == 2 && (tail[0] == "tags" || tail[0] == "variable-definitions"))) {
+		if len(tail) > index && (tail[0] == "contacts" || tail[0] == "integrations" || (len(tail) == 2 && (tail[0] == "tags" || tail[0] == "variable-definitions"))) {
 			if !integrationOAuthUUID(tail[index]) {
 				return nil, nil, integrationoauth.ErrRequest
 			}
@@ -113,11 +113,11 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 		}
 	}
 	switch method + " " + shape {
-	case "GET subjects/{id}", "GET subjects/{id}/variable-values", "GET subjects/{id}/tags", "GET subjects/{id}/events", "GET variable-definitions", "GET variable-definitions/{id}", "GET tags":
+	case "GET contacts/{id}", "GET contacts/{id}/variable-values", "GET contacts/{id}/tags", "GET contacts/{id}/events", "GET variable-definitions", "GET variable-definitions/{id}", "GET tags":
 		return c.read, []int{200}, nil
-	case "POST subjects/{id}/events":
+	case "POST contacts/{id}/events":
 		return c.write, []int{200, 201}, nil
-	case "PUT subjects/{id}/variable-values", "PATCH variable-definitions/{id}":
+	case "PUT contacts/{id}/variable-values", "PATCH variable-definitions/{id}":
 		return c.variables, []int{200}, nil
 	case "POST variable-definitions", "POST integrations/{id}/variable-definitions":
 		return c.variables, []int{201}, nil
@@ -125,7 +125,7 @@ func (c *crmOAuth) operation(req httpclient.Request) (*integrationoauth.Client, 
 		return c.variables, []int{204}, nil
 	case "POST tags":
 		return c.write, []int{201}, nil
-	case "PATCH tags/{id}", "PATCH subjects/{id}/tags":
+	case "PATCH tags/{id}", "PATCH contacts/{id}/tags":
 		return c.write, []int{200}, nil
 	case "DELETE tags/{id}":
 		return c.write, []int{204}, nil

@@ -1,6 +1,6 @@
-// Package subjectevents defines public presentation metadata for an author's
+// Package contactevents defines public presentation metadata for an author's
 // CRM event types. Types are opaque and local to one catalog integration.
-package subjectevents
+package contactevents
 
 import (
 	"encoding/json"
@@ -34,7 +34,7 @@ func ValidType(s string) bool { return typePattern.MatchString(s) }
 
 func (ds Definitions) Validate() error {
 	if len(ds) > 256 {
-		return fmt.Errorf("too many subject event definitions")
+		return fmt.Errorf("too many contact event definitions")
 	}
 	seen := make(map[string]bool, len(ds))
 	for _, d := range ds {
@@ -43,12 +43,12 @@ func (ds Definitions) Validate() error {
 			(d.IconBadge != "" && !ValidType(d.IconBadge)) || (d.AccentColor != "" && !colorPattern.MatchString(d.AccentColor)) ||
 			(d.Visibility != "" && d.Visibility != "optional") || (d.Order != "" && d.Order != "action") ||
 			utf8.RuneCountInString(d.Label) > 200 || strings.ContainsAny(d.Label, "\r\n") {
-			return fmt.Errorf("invalid or duplicate subject event declaration %q", d.Type)
+			return fmt.Errorf("invalid or duplicate contact event declaration %q", d.Type)
 		}
 		seen[d.Type] = true
 	}
 	if b, err := json.Marshal(ds); err != nil || len(b) > 64<<10 {
-		return fmt.Errorf("subject event definitions exceed 64 KiB")
+		return fmt.Errorf("contact event definitions exceed 64 KiB")
 	}
 	return nil
 }

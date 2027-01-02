@@ -11,7 +11,7 @@ func testVars(t *testing.T) Vars {
 
 	v, err := ParseVars(json.RawMessage(`{
 		"project": {"city": "Москва", "shared": "проектная"},
-		"subject": {
+		"contact": {
 			"name": "Иван",
 			"orderId": 1024,
 			"amount": 199.50,
@@ -38,16 +38,16 @@ func TestVarsLookup(t *testing.T) {
 		want  any
 		found bool
 	}{
-		{"a subject variable by its bare key", "name", "Иван", true},
+		{"a contact variable by its bare key", "name", "Иван", true},
 		{"no project fallback", "city", nil, false},
-		{"subject wins a bare key collision", "shared", "субъектная", true},
-		{"the subject namespace", "subject.shared", "субъектная", true},
+		{"contact wins a bare key collision", "shared", "субъектная", true},
+		{"the contact namespace", "contact.shared", "субъектная", true},
 		{"the project namespace", "project.shared", "проектная", true},
 		{"another integration's variable", "messengers.tgUserId", "42", true},
-		{"a path into a structured variable", "subject.payment.id", "p-1", true},
+		{"a path into a structured variable", "contact.payment.id", "p-1", true},
 		{"an unknown key", "nope", nil, false},
 		{"an unknown namespace", "nope.nope", nil, false},
-		{"a known namespace without the key", "subject.nope", nil, false},
+		{"a known namespace without the key", "contact.nope", nil, false},
 		{"a null variable is present", "empty", nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -80,7 +80,7 @@ func TestVarsSubstitute(t *testing.T) {
 		{"a null variable", "[{{empty}}]", "[]"},
 		{"an unknown variable", "Заказ {{nope}}", "Заказ "},
 		{"a namespaced variable", "{{project.city}}", "Москва"},
-		{"a path into a structured variable", "{{subject.payment.amount}}", "199.5"},
+		{"a path into a structured variable", "{{contact.payment.amount}}", "199.5"},
 		{"a structured variable", "{{items}}", `["a","b"]`},
 		{"an empty template", "", ""},
 	} {
@@ -96,7 +96,7 @@ func TestVarsSubstitute(t *testing.T) {
 // own needs: the escape applies to the substituted value, never to the template
 // around it.
 func TestVarsSubstituteFuncEscapes(t *testing.T) {
-	vars, err := ParseVars(json.RawMessage(`{"subject": {"name": "<b>Иван</b>"}}`))
+	vars, err := ParseVars(json.RawMessage(`{"contact": {"name": "<b>Иван</b>"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestVarsSubstituteFuncEscapes(t *testing.T) {
 }
 
 func TestParseVarsRejectsInvalidPayloads(t *testing.T) {
-	for _, raw := range []string{`["a"]`, `{"a":`, `{"name":"Иван"}`, `{"subject":{},"project":[]}`, `{} {}`, `{"subject":{"ok":1},"project":"bad"}`} {
+	for _, raw := range []string{`["a"]`, `{"a":`, `{"name":"Иван"}`, `{"contact":{},"project":[]}`, `{} {}`, `{"contact":{"ok":1},"project":"bad"}`} {
 		vars, err := ParseVars(json.RawMessage(raw))
 		if err == nil {
 			t.Fatalf("expected error for %s", raw)
@@ -131,7 +131,7 @@ func TestParseVarsRejectsInvalidPayloads(t *testing.T) {
 }
 
 func TestUnifiedScopeAndExactNumbers(t *testing.T) {
-	vars, err := ParseVars(json.RawMessage(`{"projectId":"actual-project","project":{"id":"shadow","amount":99},"subject":{"amount":9007199254740993,"price":1.5e5},"integrations":{"payments":{"amount":3}}}`))
+	vars, err := ParseVars(json.RawMessage(`{"projectId":"actual-project","project":{"id":"shadow","amount":99},"contact":{"amount":9007199254740993,"price":1.5e5},"integrations":{"payments":{"amount":3}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-// Package crmdefinitions describes the integration-owned subject variables required by a catalog version.
+// Package crmdefinitions describes the integration-owned contact variables required by a catalog version.
 package crmdefinitions
 
 import (
@@ -13,7 +13,7 @@ type Definition struct {
 }
 
 // Set is keyed by the stable CRM variable key in the integration's namespace.
-// A name is used only on creation. Existing IDs, labels and subject values survive reconciliation.
+// A name is used only on creation. Existing IDs, labels and contact values survive reconciliation.
 type Set map[string]Definition
 
 var keyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)

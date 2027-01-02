@@ -28,7 +28,7 @@ func campaignOAuthFixture(t *testing.T, h http.HandlerFunc) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := New(Config{CampaignURL: server.URL + "/campaign", BackendURL: server.URL + "/api", CRMURL: server.URL + "/crm", CampaignOAuth: &CampaignOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthSubject, HTTPClient: server.Client()}, CRMOAuth: &CRMOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthSubject, HTTPClient: server.Client(), BackendURL: server.URL + "/api"}})
+	c, err := New(Config{CampaignURL: server.URL + "/campaign", BackendURL: server.URL + "/api", CRMURL: server.URL + "/crm", CampaignOAuth: &CampaignOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthContact, HTTPClient: server.Client()}, CRMOAuth: &CRMOAuthConfig{Provider: provider, ProjectID: crmOAuthProject, InstallationID: crmOAuthContact, HTTPClient: server.Client(), BackendURL: server.URL + "/api"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestCampaignOAuthScopesAndIsolation(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/oauth/token" {
 			_ = r.ParseForm()
-			if r.Form.Get("projectId") != crmOAuthProject || r.Form.Get("installationId") != crmOAuthSubject {
+			if r.Form.Get("projectId") != crmOAuthProject || r.Form.Get("installationId") != crmOAuthContact {
 				t.Error("incorrect tenant binding")
 			}
 			raw := make([]byte, 32)
@@ -92,7 +92,7 @@ func TestCampaignOAuthScopesAndIsolation(t *testing.T) {
 			}
 			var input map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&input)
-			if input["commandId"] != crmOAuthSubject {
+			if input["commandId"] != crmOAuthContact {
 				t.Error("lost idempotency command")
 			}
 			for _, field := range []string{"filter", "requiredFilter", "metadata"} {
@@ -101,17 +101,17 @@ func TestCampaignOAuthScopesAndIsolation(t *testing.T) {
 				}
 			}
 			w.WriteHeader(201)
-			_, _ = w.Write([]byte(`{"id":"` + crmOAuthSubject + `","projectId":"` + crmOAuthProject + `"}`))
+			_, _ = w.Write([]byte(`{"id":"` + crmOAuthContact + `","projectId":"` + crmOAuthProject + `"}`))
 		}
 	})
 	ctx := context.Background()
 	if _, err := c.Campaigns.List(ctx, crmOAuthProject); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthSubject, Name: "test", Filter: json.RawMessage(`{}`), RequiredFilter: json.RawMessage(`{}`), Metadata: json.RawMessage(`{}`)}); err != nil {
+	if _, err := c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthContact, Name: "test", Filter: json.RawMessage(`{}`), RequiredFilter: json.RawMessage(`{}`), Metadata: json.RawMessage(`{}`)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthSubject, Name: "minimal", ActivationKey: "send"}); err != nil {
+	if _, err := c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthContact, Name: "minimal", ActivationKey: "send"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.Campaigns.ListNamedTriggers(ctx, crmOAuthProject); err != nil {
@@ -127,7 +127,7 @@ func TestCampaignOAuthScopesAndIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := calls
-	if _, err := c.Campaigns.List(ctx, crmOAuthSubject); !errors.Is(err, integrationoauth.ErrRequest) {
+	if _, err := c.Campaigns.List(ctx, crmOAuthContact); !errors.Is(err, integrationoauth.ErrRequest) {
 		t.Fatal("cross-project request accepted", err)
 	}
 	if _, err := c.CRM.LookupVariableValues(ctx, crmOAuthProject, crmOAuthIntegration, "../../token", VariableValuesLookupParams{}); !errors.Is(err, integrationoauth.ErrRequest) {
@@ -158,21 +158,21 @@ func TestCampaignOnlyCreationReplaysUnauthorizedWrite(t *testing.T) {
 			ctx := context.Background()
 			switch operation {
 			case "create":
-				_, _ = c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthSubject})
+				_, _ = c.Campaigns.Create(ctx, crmOAuthProject, CreateCampaignParams{CommandID: crmOAuthContact})
 			case "update":
-				_, _ = c.Campaigns.Update(ctx, crmOAuthProject, crmOAuthSubject, UpdateCampaignParams{})
+				_, _ = c.Campaigns.Update(ctx, crmOAuthProject, crmOAuthContact, UpdateCampaignParams{})
 			case "launch":
-				_, _ = c.Campaigns.Launch(ctx, crmOAuthProject, crmOAuthSubject, 1)
+				_, _ = c.Campaigns.Launch(ctx, crmOAuthProject, crmOAuthContact, 1)
 			case "cancel":
-				_, _ = c.Campaigns.Cancel(ctx, crmOAuthProject, crmOAuthSubject)
+				_, _ = c.Campaigns.Cancel(ctx, crmOAuthProject, crmOAuthContact)
 			case "prepare":
-				_, _ = c.Campaigns.Prepare(ctx, crmOAuthProject, crmOAuthSubject, 7)
+				_, _ = c.Campaigns.Prepare(ctx, crmOAuthProject, crmOAuthContact, 7)
 			case "schedule":
-				_, _ = c.Campaigns.Schedule(ctx, crmOAuthProject, crmOAuthSubject, ScheduleCampaignParams{ExpectedRevision: 7, ScheduledAt: time.Now().Add(time.Hour).Truncate(time.Minute), TimeZone: "UTC"})
+				_, _ = c.Campaigns.Schedule(ctx, crmOAuthProject, crmOAuthContact, ScheduleCampaignParams{ExpectedRevision: 7, ScheduledAt: time.Now().Add(time.Hour).Truncate(time.Minute), TimeZone: "UTC"})
 			case "unschedule":
-				_, _ = c.Campaigns.Unschedule(ctx, crmOAuthProject, crmOAuthSubject, 8)
+				_, _ = c.Campaigns.Unschedule(ctx, crmOAuthProject, crmOAuthContact, 8)
 			case "start-prepared":
-				_, _ = c.Campaigns.StartPrepared(ctx, crmOAuthProject, crmOAuthSubject, PreparedAudience{CampaignCreatedAt: time.Now(), ExpectedRecipients: 100})
+				_, _ = c.Campaigns.StartPrepared(ctx, crmOAuthProject, crmOAuthContact, PreparedAudience{CampaignCreatedAt: time.Now(), ExpectedRecipients: 100})
 			}
 			want := 1
 			if operation == "create" || operation == "start-prepared" {

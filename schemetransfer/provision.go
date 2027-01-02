@@ -54,7 +54,7 @@ func (r ProvisionRequest) Validate() error {
 		if !provisionRef.MatchString(r.Key) || r.ValueType != "" || len(r.Value) > 0 {
 			return invalid
 		}
-	case "subjectVariable", "projectVariable":
+	case "contactVariable", "projectVariable":
 		if !provisionVariableKey.MatchString(r.Key) {
 			return invalid
 		}

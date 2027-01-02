@@ -62,7 +62,7 @@
           "type": "object",
           "properties": {
             "kind": {
-              "const": "subjectVariable"
+              "const": "contactVariable"
             },
             "owner": {
               "enum": [
@@ -150,7 +150,7 @@
       "type": "object",
       "properties": {
         "kind": {
-          "const": "subjectVariable"
+          "const": "contactVariable"
         },
         "owner": {
           "const": "thisIntegration"
@@ -325,7 +325,7 @@
               "type": "boolean"
             },
             "dialect": {
-              "const": "aheronVarsV1"
+              "const": "aheronVarsV2"
             }
           },
           "required": [

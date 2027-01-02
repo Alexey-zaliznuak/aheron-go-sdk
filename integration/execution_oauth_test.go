@@ -128,7 +128,7 @@ func TestExecutionOAuthTypedMethods(t *testing.T) {
 	if err := c.Steps.ResolveWithOptions(ctx, ec, "ok", nil, ResolveOptions{Metadata: json.RawMessage(`{"startEvent":{"id":"new"}}`)}); err != nil {
 		t.Fatal(err)
 	}
-	ids, err := c.Triggers.Activate(ctx, ActivateParams{ProjectID: executionOAuthProject, SubjectID: "subject", ActivationKey: "go"})
+	ids, err := c.Triggers.Activate(ctx, ActivateParams{ProjectID: executionOAuthProject, ContactID: "contact", ActivationKey: "go"})
 	if err != nil || len(ids) != 1 {
 		t.Fatalf("activate: %v", err)
 	}
@@ -260,7 +260,7 @@ func TestExecutionOAuthTriggerEventAndSuppression(t *testing.T) {
 		_, _ = w.Write([]byte(`{"executionContextIds":[],"matchedTriggers":1,"skippedOnce":1}`))
 	})
 	result, err := c.Triggers.ActivateDetailed(t.Context(), ActivateParams{
-		ProjectID: executionOAuthProject, SubjectID: "subject", ActivationKey: "comment",
+		ProjectID: executionOAuthProject, ContactID: "contact", ActivationKey: "comment",
 		Event:    &ActivationEvent{EventID: "instagram:1", Kind: "messengers.postComment", Version: 1, Data: json.RawMessage(`{"commentId":"1"}`)},
 		Metadata: json.RawMessage(`{"startEvent":{"id":"instagram:1"}}`), IdempotencyKey: "instagram:1",
 	})
@@ -332,7 +332,7 @@ func TestExecutionOAuthRetriesAndNoFallback(t *testing.T) {
 			case "list401", "forbidden", "unavailable", "tokenRejected":
 				_, err = c.Triggers.ListTriggers(ctx, executionOAuthProject, "block")
 			case "activate401":
-				_, err = c.Triggers.Activate(ctx, ActivateParams{ProjectID: executionOAuthProject, SubjectID: "subject", ActivationKey: "go"})
+				_, err = c.Triggers.Activate(ctx, ActivateParams{ProjectID: executionOAuthProject, ContactID: "contact", ActivationKey: "go"})
 			case "resolve401":
 				err = c.Steps.Resolve(ctx, ec, "ok", nil)
 			case "keyed401":
@@ -381,7 +381,7 @@ func TestExecutionOAuthProjectBinding(t *testing.T) {
 	if !errors.Is(err, integrationoauth.ErrRequest) {
 		t.Fatal(err)
 	}
-	_, err = c.Triggers.Activate(t.Context(), ActivateParams{ProjectID: executionOAuthInstallation, SubjectID: "subject", ActivationKey: "go"})
+	_, err = c.Triggers.Activate(t.Context(), ActivateParams{ProjectID: executionOAuthInstallation, ContactID: "contact", ActivationKey: "go"})
 	if !errors.Is(err, integrationoauth.ErrRequest) {
 		t.Fatal(err)
 	}

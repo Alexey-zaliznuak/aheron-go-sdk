@@ -17,7 +17,7 @@ func TestAuthoringExamples(t *testing.T) {
 	}
 	var fixture struct {
 		Values struct {
-			Subject          map[string]any            `json:"subject"`
+			Contact          map[string]any            `json:"contact"`
 			Project          map[string]any            `json:"project"`
 			Integrations     map[string]map[string]any `json:"integrations"`
 			ProjectID        string                    `json:"projectId"`
@@ -38,7 +38,7 @@ func TestAuthoringExamples(t *testing.T) {
 		t.Fatalf("invalid guide fixture: %v", err)
 	}
 	v := fixture.Values
-	values := variables.Values{Subject: v.Subject, Project: v.Project, Integrations: v.Integrations, ProjectID: v.ProjectID, Context: v.Context, IntegrationState: v.IntegrationState}
+	values := variables.Values{Contact: v.Contact, Project: v.Project, Integrations: v.Integrations, ProjectID: v.ProjectID, Context: v.Context, IntegrationState: v.IntegrationState}
 	for _, example := range fixture.Examples {
 		t.Run(example.Template, func(t *testing.T) {
 			var options variables.RenderOptions
@@ -49,7 +49,7 @@ func TestAuthoringExamples(t *testing.T) {
 			default:
 				t.Fatalf("unknown missing policy %q", example.MissingPolicy)
 			}
-			template, err := variables.ParseV1(example.Template)
+			template, err := variables.ParseV2(example.Template)
 			var got string
 			if err == nil {
 				got, err = template.Render(values.Lookup, options)

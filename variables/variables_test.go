@@ -16,18 +16,20 @@ func TestReferenceIdentity(t *testing.T) {
 		want       Reference
 		expression string
 	}{
-		{"foo", Reference{Scope: ScopeSubject, Key: "foo"}, "subject.foo"},
-		{"subject.foo", Reference{Scope: ScopeSubject, Key: "foo"}, "subject.foo"},
+		{"subject.foo", Reference{Scope: ScopeContact, Key: "foo"}, "contact.foo"},
+		{"context.subjectId", Reference{Scope: ScopeRuntime, Namespace: "context", Key: "contactId"}, "context.contactId"},
+		{"foo", Reference{Scope: ScopeContact, Key: "foo"}, "contact.foo"},
+		{"contact.foo", Reference{Scope: ScopeContact, Key: "foo"}, "contact.foo"},
 		{"project.foo", Reference{Scope: ScopeProject, Key: "foo"}, "project.foo"},
 		{"messengers.foo", Reference{Scope: ScopeIntegration, Namespace: "messengers", Key: "foo"}, "messengers.foo"},
-		{"subject.order.items.0.цена", Reference{Scope: ScopeSubject, Key: "order", AccessPath: []string{"items", "0", "цена"}}, "subject.order.items.0.цена"},
+		{"contact.order.items.0.цена", Reference{Scope: ScopeContact, Key: "order", AccessPath: []string{"items", "0", "цена"}}, "contact.order.items.0.цена"},
 		{"project.id", Reference{Scope: ScopeRuntime, Namespace: "project", Key: "id"}, "project.id"},
-		{"context.subjectId", Reference{Scope: ScopeRuntime, Namespace: "context", Key: "subjectId"}, "context.subjectId"},
+		{"context.contactId", Reference{Scope: ScopeRuntime, Namespace: "context", Key: "contactId"}, "context.contactId"},
 		{"integrationState.token", Reference{Scope: ScopeRuntime, Namespace: "integrationState", Key: "token"}, "integrationState.token"},
-		{" subject.10000000-0000-4000-8000-000000000001 ", Reference{Scope: ScopeSubject, Key: "10000000-0000-4000-8000-000000000001"}, "subject.10000000-0000-4000-8000-000000000001"},
+		{" contact.10000000-0000-4000-8000-000000000001 ", Reference{Scope: ScopeContact, Key: "10000000-0000-4000-8000-000000000001"}, "contact.10000000-0000-4000-8000-000000000001"},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
-			got, err := ParseReferenceV1(tc.input)
+			got, err := ParseReferenceV2(tc.input)
 			if err != nil || !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("%+v %v", got, err)
 			}
@@ -36,8 +38,8 @@ func TestReferenceIdentity(t *testing.T) {
 			}
 		})
 	}
-	for _, bad := range []string{"", "a..b", ".foo", "subject.", "foo bar", "foo[0]", "{{foo}}", "subject.foo/bar", "subject.foo\nbar"} {
-		if _, err := ParseReferenceV1(bad); !errors.Is(err, ErrInvalidReference) {
+	for _, bad := range []string{"", "a..b", ".foo", "contact.", "foo bar", "foo[0]", "{{foo}}", "contact.foo/bar", "contact.foo\nbar"} {
+		if _, err := ParseReferenceV2(bad); !errors.Is(err, ErrInvalidReference) {
 			t.Fatalf("accepted %q", bad)
 		}
 	}
@@ -45,8 +47,8 @@ func TestReferenceIdentity(t *testing.T) {
 		{Scope: ScopeIntegration, Namespace: "project", Key: "foo"},
 		{Scope: ScopeProject, Key: "id"},
 		{Scope: ScopeRuntime, Namespace: "project", Key: "foo"},
-		{Scope: ScopeSubject, Key: "foo}}evil{{bar"},
-		{Scope: ScopeSubject, Key: "foo", AccessPath: []string{"bar.baz"}},
+		{Scope: ScopeContact, Key: "foo}}evil{{bar"},
+		{Scope: ScopeContact, Key: "foo", AccessPath: []string{"bar.baz"}},
 	} {
 		if _, err := bad.Expression(); err == nil {
 			t.Fatalf("accepted %+v", bad)
@@ -55,20 +57,20 @@ func TestReferenceIdentity(t *testing.T) {
 }
 
 func TestScopeDoesNotDependOnInstallationOrOtherValues(t *testing.T) {
-	v := Values{ProjectID: "project-id", Subject: map[string]any{"foo": "subject", "payment": map[string]any{"amount": 1}, "object": map[string]any{"items": []any{map[string]any{"цена": 12}}, "null": nil}}, Project: map[string]any{"foo": "project", "id": "shadow"}, Integrations: map[string]map[string]any{"payment": {"amount": 2}}}
+	v := Values{ProjectID: "project-id", Contact: map[string]any{"foo": "contact", "payment": map[string]any{"amount": 1}, "object": map[string]any{"items": []any{map[string]any{"цена": 12}}, "null": nil}}, Project: map[string]any{"foo": "project", "id": "shadow"}, Integrations: map[string]map[string]any{"payment": {"amount": 2}}}
 	for _, tc := range []struct {
 		key   string
 		want  any
 		found bool
 	}{
-		{"foo", "subject", true}, {"project.foo", "project", true}, {"payment.amount", 2, true},
-		{"subject.payment.amount", 1, true}, {"project.id", "project-id", true},
-		{"subject.object.items.0.цена", 12, true}, {"subject.object.items.00", nil, false},
-		{"subject.object.items.-1", nil, false}, {"subject.object.items.999999999999999999999999999999", nil, false},
-		{"subject.object.null", nil, true}, {"subject.object.null.child", nil, false},
-		{"subject.object.items.length", nil, false}, {"context.subjectId", nil, false},
+		{"foo", "contact", true}, {"project.foo", "project", true}, {"payment.amount", 2, true},
+		{"contact.payment.amount", 1, true}, {"project.id", "project-id", true},
+		{"contact.object.items.0.цена", 12, true}, {"contact.object.items.00", nil, false},
+		{"contact.object.items.-1", nil, false}, {"contact.object.items.999999999999999999999999999999", nil, false},
+		{"contact.object.null", nil, true}, {"contact.object.null.child", nil, false},
+		{"contact.object.items.length", nil, false}, {"context.contactId", nil, false},
 	} {
-		ref, err := ParseReferenceV1(tc.key)
+		ref, err := ParseReferenceV2(tc.key)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,20 +80,20 @@ func TestScopeDoesNotDependOnInstallationOrOtherValues(t *testing.T) {
 		}
 	}
 	delete(v.Integrations, "payment")
-	ref, _ := ParseReferenceV1("payment.amount")
+	ref, _ := ParseReferenceV2("payment.amount")
 	if _, found, err := v.Lookup(ref); err != nil || found {
-		t.Fatal("fell back to subject object after uninstall")
+		t.Fatal("fell back to contact object after uninstall")
 	}
-	delete(v.Subject, "foo")
-	ref, _ = ParseReferenceV1("foo")
+	delete(v.Contact, "foo")
+	ref, _ = ParseReferenceV2("foo")
 	if _, found, err := v.Lookup(ref); err != nil || found {
 		t.Fatal("fell back to project")
 	}
 }
 
 func TestParseRenderAndRewrite(t *testing.T) {
-	source := "Привет, <b>{{ name }}</b> {{subject.order.items.0.title}}!"
-	parsed, err := ParseV1(source)
+	source := "Привет, <b>{{ name }}</b> {{contact.order.items.0.title}}!"
+	parsed, err := ParseV2(source)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +105,7 @@ func TestParseRenderAndRewrite(t *testing.T) {
 	}
 	parts[1].Reference.Key = "tampered"
 	parts[3].Reference.AccessPath[0] = "tampered"
-	v := Values{Subject: map[string]any{"name": "<A>{{secret}}", "order": map[string]any{"items": []any{map[string]any{"title": "Book"}}}}}
+	v := Values{Contact: map[string]any{"name": "<A>{{secret}}", "order": map[string]any{"items": []any{map[string]any{"title": "Book"}}}}}
 	got, err := parsed.Render(v.Lookup, RenderOptions{Escape: html.EscapeString})
 	if err != nil || got != "Привет, <b>&lt;A&gt;{{secret}}</b> Book!" {
 		t.Fatalf("%q %v", got, err)
@@ -114,7 +116,7 @@ func TestParseRenderAndRewrite(t *testing.T) {
 		}
 		return ref, nil
 	})
-	if err != nil || got != "Привет, <b>{{subject.customer}}</b> {{subject.order.items.0.title}}!" {
+	if err != nil || got != "Привет, <b>{{contact.customer}}</b> {{contact.order.items.0.title}}!" {
 		t.Fatalf("%q %v", got, err)
 	}
 	// Returned references are copies, including their path slices.
@@ -135,7 +137,7 @@ func TestParseRenderAndRewrite(t *testing.T) {
 
 func TestInvalidTemplatesAndAtomicFailure(t *testing.T) {
 	for _, input := range []string{"secret {{foo", "{{}}", "{{ }}", "{{a..b}}", "{{{foo}}}", "{{foo {{bar}}"} {
-		_, err := ParseV1(input)
+		_, err := ParseV2(input)
 		var syntax *SyntaxError
 		if !errors.As(err, &syntax) || !errors.Is(err, ErrInvalidTemplate) {
 			t.Fatalf("%q: %v", input, err)
@@ -144,8 +146,8 @@ func TestInvalidTemplatesAndAtomicFailure(t *testing.T) {
 			t.Fatal("source leaked")
 		}
 	}
-	parsed, _ := ParseV1("ok {{known}} {{missing}}")
-	v := Values{Subject: map[string]any{"known": "value"}}
+	parsed, _ := ParseV2("ok {{known}} {{missing}}")
+	v := Values{Contact: map[string]any{"known": "value"}}
 	if got, err := parsed.Render(v.Lookup, RenderOptions{}); got != "" || !errors.Is(err, ErrUnresolved) {
 		t.Fatalf("%q %v", got, err)
 	}
@@ -166,7 +168,7 @@ func TestInvalidTemplatesAndAtomicFailure(t *testing.T) {
 		t.Fatal("unknown policy accepted")
 	}
 	for _, input := range []string{"", "a { b } }}"} {
-		p, err := ParseV1(input)
+		p, err := ParseV2(input)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -192,11 +194,11 @@ func TestNumberFormatting(t *testing.T) {
 }
 
 func FuzzParseRewrite(f *testing.F) {
-	for _, seed := range []string{"", "Привет {{foo}}", "{{subject.object.items.0}}", "{{project.id}}", "{{bad"} {
+	for _, seed := range []string{"", "Привет {{foo}}", "{{contact.object.items.0}}", "{{project.id}}", "{{bad"} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, input string) {
-		parsed, err := ParseV1(input)
+		parsed, err := ParseV2(input)
 		if err != nil {
 			return
 		}
@@ -204,7 +206,7 @@ func FuzzParseRewrite(f *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		again, err := ParseV1(rewritten)
+		again, err := ParseV2(rewritten)
 		if err != nil {
 			t.Fatal(err)
 		}

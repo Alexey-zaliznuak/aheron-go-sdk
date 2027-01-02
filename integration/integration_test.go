@@ -52,7 +52,7 @@ func TestInboundVerifyAndDecodeAction(t *testing.T) {
 	// An author-designed action body (matches the echo example's template).
 	body := []byte(`{"context":{"id":"ctx-1","version":7,"inputKey":"in","schemeId":"scheme-1"},` +
 		`"actionKey":"open_course","settings":{"outputs":["ok","fail"]},` +
-		`"vars":{"project":{},"subject":{"name":"a"}},"integrationContext":{}}`)
+		`"vars":{"project":{},"contact":{"name":"a"}},"integrationContext":{}}`)
 
 	type actionBody struct {
 		Context   ExecutionContext `json:"context"`

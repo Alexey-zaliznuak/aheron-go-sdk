@@ -17,7 +17,7 @@ import (
 )
 
 const testProject = "b3f847bc-5ec7-405c-bf1b-b5952c4e2301"
-const testSubject = "a41db43e-684c-4eb9-82e8-915419f92032"
+const testContact = "a41db43e-684c-4eb9-82e8-915419f92032"
 
 func testProvider(t *testing.T, user string) platform.TokenProvider {
 	t.Helper()
@@ -34,8 +34,8 @@ func TestSharedResourceClients(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/projects":
 			fmt.Fprintf(w, `[{"id":%q,"name":"project"}]`, testProject)
-		case "/crm/projects/" + testProject + "/subjects/" + testSubject:
-			fmt.Fprintf(w, `{"id":%q,"displayName":%q}`, testSubject, r.Header.Get("Authorization"))
+		case "/crm/projects/" + testProject + "/contacts/" + testContact:
+			fmt.Fprintf(w, `{"id":%q,"displayName":%q}`, testContact, r.Header.Get("Authorization"))
 		default:
 			t.Errorf("unexpected route %s", r.URL.Path)
 			w.WriteHeader(404)
@@ -57,10 +57,10 @@ func TestSharedResourceClients(t *testing.T) {
 			if err != nil || len(projects) != 1 {
 				t.Errorf("projects %v", err)
 			}
-			subject, err := c.CRM.GetSubject(context.Background(), testProject, testSubject)
+			contact, err := c.CRM.GetContact(context.Background(), testProject, testContact)
 			e := base64.RawURLEncoding.EncodeToString
 			expected := "Bearer " + e([]byte("{}")) + "." + e([]byte(fmt.Sprint(i))) + "." + e([]byte("sig"))
-			if err != nil || subject.DisplayName == nil || *subject.DisplayName != expected {
+			if err != nil || contact.DisplayName == nil || *contact.DisplayName != expected {
 				t.Errorf("credential isolation failed: %v", err)
 			}
 		}(i)
@@ -70,7 +70,7 @@ func TestSharedResourceClients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := c.CRM.GetSubject(context.Background(), testProject, testSubject)
+	s, err := c.CRM.GetContact(context.Background(), testProject, testContact)
 	if err != nil || s.DisplayName == nil || *s.DisplayName != "Bearer ahr_proj_test" {
 		t.Fatalf("project credential %v", err)
 	}

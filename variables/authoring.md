@@ -1,4 +1,4 @@
-# Подстановки переменных: aheronVarsV1
+# Подстановки переменных: aheronVarsV2
 
 Этот язык читает значения в текстовом поле через `{{ссылка}}`. Он сам не
 вычисляет формулы, не создаёт переменные, не записывает данные и не даёт доступ
@@ -9,24 +9,24 @@
 
 | Ссылка | Что выбирает |
 | --- | --- |
-| `{{score}}`, `{{subject.score}}` | Переменную контакта с техническим ключом score |
+| `{{score}}`, `{{contact.score}}` | Переменную контакта с техническим ключом score |
 | `{{project.rate}}` | Общую переменную проекта rate |
 | `{{project.id}}` | ID проекта запуска, а не переменную с ключом id |
 | `{{demo.score}}` | Переменную интеграции со slug demo |
 | `{{context.metadata.custom.total}}` | Поле metadata текущего контекста, если оно предоставлено |
 | `{{integrationState.cursor}}` | Состояние текущей интеграции, если оно предоставлено |
-| `{{subject.order.items.0.price}}` | Поле price первого элемента items объекта order у контакта |
+| `{{contact.order.items.0.price}}` | Поле price первого элемента items объекта order у контакта |
 
 Ключ — техническое имя, а не подпись в интерфейсе. Регистр значим. Пробелы
-вокруг всей ссылки допустимы: `{{ subject.score }}`. Внутри каждого сегмента
+вокруг всей ссылки допустимы: `{{ contact.score }}`. Внутри каждого сегмента
 разрешены только буквы Unicode, цифры, `_` и `-`; точка разделяет сегменты.
 UUID укладывается в этот синтаксис, но поиск по UUID работает только там, где
 владелец значений предоставляет такие псевдонимы.
 
-Префиксы subject, project, context и integrationState зарезервированы.
+Префиксы contact, project, context и integrationState зарезервированы. Для чтения сохранённых шаблонов V1 также зарезервирован subject. Новые шаблоны используют contact и context.contactId.
 Любой другой первый сегмент ссылки с точкой означает slug интеграции:
 `{{order.total}}` НЕ читает поле total объекта контакта order. Для объекта
-нужно `{{subject.order.total}}`. Наличие установленной интеграции не меняет
+нужно `{{contact.order.total}}`. Наличие установленной интеграции не меняет
 разбор ссылки. Если нужная область отсутствует, поиска в другой области нет.
 Одиночный ключ `{{project}}` при этом остаётся переменной контакта project.
 
@@ -74,7 +74,7 @@ JSON-number не проходит через float64. Это не гаранти
 {
   "values": {
     "projectId": "project-123",
-    "subject": {
+    "contact": {
       "score": 10, "Score": 11, "enabled": true, "empty": null,
       "first-name": "Анна", "город": "Москва", "project": "literal-key",
       "nested": "{{score}}", "large": 9007199254740993,
@@ -86,27 +86,27 @@ JSON-number не проходит через float64. Это не гаранти
     "integrationState": {"cursor": "next"}
   },
   "examples": [
-    {"template": "{{score}} / {{subject.score}} / {{project.score}} / {{demo.score}}", "expected": "10 / 10 / 20 / 30"},
-    {"template": "{{ subject.Score }}: {{first-name}}, {{город}}", "expected": "11: Анна, Москва"},
+    {"template": "{{score}} / {{contact.score}} / {{project.score}} / {{demo.score}}", "expected": "10 / 10 / 20 / 30"},
+    {"template": "{{ contact.Score }}: {{first-name}}, {{город}}", "expected": "11: Анна, Москва"},
     {"template": "{{project.id}} / {{project}}", "expected": "project-123 / literal-key"},
-    {"template": "{{subject.order.items.0.price}}", "expected": "150"},
+    {"template": "{{contact.order.items.0.price}}", "expected": "150"},
     {"template": "{{context.metadata.custom.total}} / {{integrationState.cursor}}", "expected": "40 / next"},
     {"template": "{{enabled}}|{{empty}}|{{large}}", "expected": "true||9007199254740993"},
-    {"template": "{{subject.order.items}}", "expected": "[{\"price\":1.5e2}]"},
+    {"template": "{{contact.order.items}}", "expected": "[{\"price\":1.5e2}]"},
     {"template": "{{nested}}", "expected": "{{score}}"},
     {"template": "1 + 2; {text}; }}", "expected": "1 + 2; {text}; }}"},
-    {"template": "{{subject.order.items.00.price}}", "error": "missing"},
-    {"template": "{{subject.order.items.-1.price}}", "error": "missing"},
-    {"template": "{{subject.order.items.1.price}}", "error": "missing"},
+    {"template": "{{contact.order.items.00.price}}", "error": "missing"},
+    {"template": "{{contact.order.items.-1.price}}", "error": "missing"},
+    {"template": "{{contact.order.items.1.price}}", "error": "missing"},
     {"template": "{{empty.field}}", "error": "missing"},
-    {"template": "{{subject.empty.field}}", "error": "missing"},
+    {"template": "{{contact.empty.field}}", "error": "missing"},
     {"template": "{{order.items}}", "error": "missing"},
     {"template": "{{unknown.score}}", "error": "missing"},
     {"template": "before{{missing}}after", "missingPolicy": "empty", "expected": "beforeafter"},
     {"template": "{{missing}}", "error": "missing"},
     {"template": "{{score + 1}}", "error": "syntax"},
-    {"template": "{{subject.order.items[0].price}}", "error": "syntax"},
-    {"template": "{{subject..score}}", "error": "syntax"},
+    {"template": "{{contact.order.items[0].price}}", "error": "syntax"},
+    {"template": "{{contact..score}}", "error": "syntax"},
     {"template": "before{{score", "error": "syntax"},
     {"template": "{{}}", "error": "syntax"},
     {"template": "{{ {{score}} }}", "error": "syntax"}

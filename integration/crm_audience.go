@@ -49,14 +49,14 @@ func (c *CRMClient) LookupVariableValues(ctx context.Context, projectID, integra
 	return out, err
 }
 
-// GetSubjects returns existing project subjects, at most 200 per call. Missing
+// GetContacts returns existing project contacts, at most 200 per call. Missing
 // IDs are omitted; the result is not promised in input order.
-func (c *CRMClient) GetSubjects(ctx context.Context, projectID string, ids []string) ([]Subject, error) {
+func (c *CRMClient) GetContacts(ctx context.Context, projectID string, ids []string) ([]Contact, error) {
 	if !integrationOAuthUUID(projectID) || len(ids) > 200 {
 		return nil, integrationoauth.ErrRequest
 	}
 	if len(ids) == 0 {
-		return []Subject{}, nil
+		return []Contact{}, nil
 	}
 	for _, id := range ids {
 		if !integrationOAuthUUID(id) {
@@ -70,7 +70,7 @@ func (c *CRMClient) GetSubjects(ctx context.Context, projectID string, ids []str
 	if err != nil {
 		return nil, err
 	}
-	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/subjects/batch", nil, body, true)
+	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/contacts/batch", nil, body, true)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (c *CRMClient) GetSubjects(ctx context.Context, projectID string, ids []str
 		return nil, err
 	}
 	var out struct {
-		Items []Subject `json:"items"`
+		Items []Contact `json:"items"`
 	}
 	if json.Unmarshal(resp.Body, &out) != nil || out.Items == nil {
 		return nil, errCRMOAuthResponse

@@ -20,7 +20,7 @@ func TestProjectKeyNamedTriggerActivation(t *testing.T) {
 				}
 				var input platform.NamedTriggerActivation
 				if err := json.NewDecoder(r.Body).Decode(&input); err != nil ||
-					input.ActivationKey != "abcdefghijklmnop" || input.SubjectID != "11111111-1111-4111-8111-000000000001" ||
+					input.ActivationKey != "abcdefghijklmnop" || input.ContactID != "11111111-1111-4111-8111-000000000001" ||
 					string(input.Payload) != payload {
 					t.Errorf("input: %+v, payload=%s, err=%v", input, input.Payload, err)
 				}
@@ -35,7 +35,7 @@ func TestProjectKeyNamedTriggerActivation(t *testing.T) {
 			}
 			result, err := client.NamedTriggers.Activate(context.Background(), platform.NamedTriggerActivation{
 				ActivationKey: "abcdefghijklmnop",
-				SubjectID:     "11111111-1111-4111-8111-000000000001",
+				ContactID:     "11111111-1111-4111-8111-000000000001",
 				Payload:       json.RawMessage(payload),
 			})
 			if err != nil || len(result.ExecutionContextIDs) != 1 || result.ExecutionContextIDs[0] != "context" {

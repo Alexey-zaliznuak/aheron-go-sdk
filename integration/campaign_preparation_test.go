@@ -44,13 +44,13 @@ func TestCampaignPreparationContractAndNoLegacyFallback(t *testing.T) {
 			t.Error("unexpected fallback", r.URL.Path)
 		}
 	})
-	if _, err := c.Campaigns.Prepare(context.Background(), crmOAuthProject, crmOAuthSubject, 7); StatusCode(err) != 404 {
+	if _, err := c.Campaigns.Prepare(context.Background(), crmOAuthProject, crmOAuthContact, 7); StatusCode(err) != 404 {
 		t.Fatal(err)
 	}
 	if len(paths) != 1 {
 		t.Fatal("prepare fell back to an unguarded launch", paths)
 	}
-	if _, err := c.Campaigns.StartPrepared(context.Background(), crmOAuthProject, crmOAuthSubject, PreparedAudience{CampaignCreatedAt: created, ExpectedRecipients: 100}); err != nil {
+	if _, err := c.Campaigns.StartPrepared(context.Background(), crmOAuthProject, crmOAuthContact, PreparedAudience{CampaignCreatedAt: created, ExpectedRecipients: 100}); err != nil {
 		t.Fatal(err)
 	}
 }

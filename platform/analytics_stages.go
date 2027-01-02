@@ -40,13 +40,13 @@ type AnalyticsStageAssignment struct {
 }
 type AnalyticsAssignStage struct {
 	OperationID string `json:"operationId"`
-	SubjectID   string `json:"subjectId"`
+	ContactID   string `json:"contactId"`
 	StageID     string `json:"stageId"`
 }
 type AnalyticsStageReceipt struct {
 	OperationID     string    `json:"operationId"`
 	StageSetID      string    `json:"stageSetId"`
-	SubjectID       string    `json:"subjectId"`
+	ContactID       string    `json:"contactId"`
 	StageID         string    `json:"stageId"`
 	PreviousStageID string    `json:"previousStageId,omitempty"`
 	Changed         bool      `json:"changed"`
@@ -70,14 +70,14 @@ type AnalyticsSaveStageView struct {
 }
 type AnalyticsStageGraphNode struct {
 	StageID         string `json:"stageId"`
-	UniqueSubjects  string `json:"uniqueSubjects"`
+	UniqueContacts  string `json:"uniqueContacts"`
 	Visits          string `json:"visits"`
-	CurrentSubjects string `json:"currentSubjects"`
+	CurrentContacts string `json:"currentContacts"`
 }
 type AnalyticsStageGraphEdge struct {
 	FromStageID    string `json:"fromStageId"`
 	ToStageID      string `json:"toStageId"`
-	UniqueSubjects string `json:"uniqueSubjects"`
+	UniqueContacts string `json:"uniqueContacts"`
 }
 type AnalyticsStageGraph struct {
 	StageSetID       string                    `json:"stageSetId"`
@@ -165,11 +165,11 @@ func (a *AnalyticsClient) AssignStage(ctx context.Context, project, experiment, 
 	if err != nil {
 		return out, err
 	}
-	if !analyticsIDs(in.OperationID, in.SubjectID, in.StageID) {
+	if !analyticsIDs(in.OperationID, in.ContactID, in.StageID) {
 		return out, ErrInvalidInput
 	}
 	err = a.client.requestJSON(ctx, "assign analytics stage", http.MethodPost, p+"/assign", nil, in, &out)
-	if err == nil && (out.OperationID != in.OperationID || out.StageSetID != id || out.StageID != in.StageID || out.SubjectID != in.SubjectID || out.PreviousStageID != "" && !analyticsIDs(out.PreviousStageID) || !analyticsRevision(out.Sequence, false) || out.AcceptedAt.IsZero()) {
+	if err == nil && (out.OperationID != in.OperationID || out.StageSetID != id || out.StageID != in.StageID || out.ContactID != in.ContactID || out.PreviousStageID != "" && !analyticsIDs(out.PreviousStageID) || !analyticsRevision(out.Sequence, false) || out.AcceptedAt.IsZero()) {
 		err = ErrResponse
 	}
 	return out, err
@@ -186,12 +186,12 @@ func (a *AnalyticsClient) StageGraph(ctx context.Context, project, experiment, i
 			return out, ErrResponse
 		}
 		for _, n := range out.Nodes {
-			if !analyticsIDs(n.StageID) || !analyticsDecimal.MatchString(n.UniqueSubjects) || !analyticsDecimal.MatchString(n.Visits) || !analyticsDecimal.MatchString(n.CurrentSubjects) {
+			if !analyticsIDs(n.StageID) || !analyticsDecimal.MatchString(n.UniqueContacts) || !analyticsDecimal.MatchString(n.Visits) || !analyticsDecimal.MatchString(n.CurrentContacts) {
 				return out, ErrResponse
 			}
 		}
 		for _, e := range out.Edges {
-			if !analyticsIDs(e.FromStageID, e.ToStageID) || !analyticsDecimal.MatchString(e.UniqueSubjects) {
+			if !analyticsIDs(e.FromStageID, e.ToStageID) || !analyticsDecimal.MatchString(e.UniqueContacts) {
 				return out, ErrResponse
 			}
 		}

@@ -15,7 +15,7 @@ import (
 // ProjectID is explicit: project.id never reads a project variable named id.
 // Context and IntegrationState must only be provided in an authorized runtime.
 type Values struct {
-	Subject          map[string]any
+	Contact          map[string]any
 	Project          map[string]any
 	Integrations     map[string]map[string]any
 	ProjectID        string
@@ -29,8 +29,8 @@ func (v Values) Lookup(ref Reference) (any, bool, error) {
 	}
 	var root map[string]any
 	switch ref.Scope {
-	case ScopeSubject:
-		root = v.Subject
+	case ScopeContact:
+		root = v.Contact
 	case ScopeProject:
 		root = v.Project
 	case ScopeIntegration:

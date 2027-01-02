@@ -63,7 +63,7 @@ func (c *AnalyticsClient) AudienceSize(ctx context.Context, project, experiment,
 }
 
 func (c *AnalyticsClient) Apply(ctx context.Context, project, experiment string, in platform.AnalyticsCommand) (out platform.AnalyticsReceipt, err error) {
-	p, err := c.experimentPath(project, experiment, in.SubjectID, in.OperationID)
+	p, err := c.experimentPath(project, experiment, in.ContactID, in.OperationID)
 	if err != nil {
 		return out, err
 	}

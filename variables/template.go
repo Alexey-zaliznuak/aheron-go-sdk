@@ -31,10 +31,10 @@ type Part struct {
 
 type Template struct{ parts []Part }
 
-// ParseV1 parses a complete text field. Unlike the legacy regex replacement,
+// ParseV2 parses a complete text field. Unlike the legacy regex replacement,
 // malformed/unfinished {{...}} is an error, not a silently untracked dependency.
 // Single braces and unmatched closing braces in literal text are left alone.
-func ParseV1(text string) (Template, error) {
+func ParseV2(text string) (Template, error) {
 	var result Template
 	for offset := 0; offset < len(text); {
 		start := strings.Index(text[offset:], "{{")
@@ -51,7 +51,7 @@ func ParseV1(text string) (Template, error) {
 			return Template{}, &SyntaxError{Offset: start}
 		}
 		end += start + 2
-		ref, err := ParseReferenceV1(text[start+2 : end])
+		ref, err := ParseReferenceV2(text[start+2 : end])
 		if err != nil {
 			return Template{}, &SyntaxError{Offset: start}
 		}

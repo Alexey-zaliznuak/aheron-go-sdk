@@ -17,7 +17,7 @@ type ActionOutcome struct {
 	EventID            uuid.UUID       `json:"eventId"`
 	SchemaVersion      uint32          `json:"schemaVersion"`
 	ProjectID          uuid.UUID       `json:"projectId"`
-	SubjectID          uuid.UUID       `json:"subjectId"`
+	ContactID          uuid.UUID       `json:"contactId"`
 	ExecutionContextID uuid.UUID       `json:"executionContextId"`
 	ContextVersion     int64           `json:"contextVersion"`
 	IntegrationID      uuid.UUID       `json:"integrationId"`

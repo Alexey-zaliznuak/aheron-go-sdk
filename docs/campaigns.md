@@ -59,9 +59,9 @@ Integrations must use the latter for attribution rather than trusting arbitrary
 variables or metadata. A missing campaign ID means an ordinary scenario run.
 
 `RequiredFilter` is combined with the audience filter after manual inclusions.
-It therefore also applies to explicitly included subjects. CRM search and count
+It therefore also applies to explicitly included contacts. CRM search and count
 expose the same field so previews use the launch semantics. The installation CRM
-client also supports bounded `GetSubjects` batches (200 IDs), remote variable
+client also supports bounded `GetContacts` batches (200 IDs), remote variable
 source discovery and lookup. Discovery/lookup use audience `backend` with
 `crm.read`; the platform calls the declared source. Tokens never follow a
 catalog-provided URL. The normal CRM endpoints use audience `crm`.
@@ -76,7 +76,7 @@ and reject a different payload under an existing ID.
 
 The separate `executionevent` package defines generic integration-action
 outcomes for every integration. Its event contains context/version, integration,
-block, project/subject and optional campaign attribution. Execution does not
+block, project/contact and optional campaign attribution. Execution does not
 interpret Messenger statuses or its delivery IDs. Integrations consuming these
 events own that mapping.
 

@@ -22,7 +22,7 @@ func TestLinkVerifierMetadataTampering(t *testing.T) {
 	}))
 	defer jwks.Close()
 	v := NewLinkVerifier(VerifierConfig{JWKSURL: jwks.URL})
-	body := []byte(`{"id":"0123456789AbCdEf","data":{"subjectId":"s"}}`)
+	body := []byte(`{"id":"0123456789AbCdEf","data":{"contactId":"s"}}`)
 	event := "11111111-1111-4111-8111-111111111111"
 	at := time.Now().UTC().Format(time.RFC3339Nano)
 	ts := strconv.FormatInt(time.Now().Unix(), 10)

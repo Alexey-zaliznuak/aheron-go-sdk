@@ -23,11 +23,11 @@ const (
 // substitutes it wherever the author's action_request_template references
 // {{context}}. The integration passes it straight to StepsClient.Resolve to
 // advance the step; correlation is by (ID, Version). InputKey is the input port
-// the subject entered the block through (nil when the block has no inputs).
+// the contact entered the block through (nil when the block has no inputs).
 //
-// SubjectID and ProjectID identify the subject (CRM lead) and project the step
-// runs for, letting the integration resolve its own per-subject state (e.g. map
-// the subject to an external messenger user it already stores). They are omitted
+// ContactID and ProjectID identify the CRM contact and project the step
+// runs for, letting the integration resolve its own per-contact state (e.g. map
+// the contact to an external messenger user it already stores). They are omitted
 // from the resolve call, which correlates only by (ID, Version).
 //
 // SchemeID, BranchID and StepID identify where the context was parked. They are not
@@ -38,7 +38,7 @@ type ExecutionContext struct {
 	ID        string  `json:"id"`
 	Version   int64   `json:"version"`
 	InputKey  *string `json:"inputKey,omitempty"`
-	SubjectID string  `json:"subjectId,omitempty"`
+	ContactID string  `json:"contactId,omitempty"`
 	ProjectID string  `json:"projectId,omitempty"`
 	SchemeID  string  `json:"schemeId,omitempty"`
 	BranchID  string  `json:"branchId,omitempty"`

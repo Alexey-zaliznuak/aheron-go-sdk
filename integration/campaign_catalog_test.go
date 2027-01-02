@@ -20,16 +20,16 @@ func TestCampaignCatalogOAuthAndQuery(t *testing.T) {
 			return
 		}
 		calls++
-		if r.Method != "GET" || r.URL.Path != "/campaign/projects/"+crmOAuthProject+"/campaigns/page" || r.URL.Query().Get("name") != "Привет & мир" || r.URL.Query().Get("cursor") != crmOAuthSubject || r.URL.Query().Get("limit") != "2" || r.URL.Query().Get("status") != "draft" {
+		if r.Method != "GET" || r.URL.Path != "/campaign/projects/"+crmOAuthProject+"/campaigns/page" || r.URL.Query().Get("name") != "Привет & мир" || r.URL.Query().Get("cursor") != crmOAuthContact || r.URL.Query().Get("limit") != "2" || r.URL.Query().Get("status") != "draft" {
 			t.Error("bad request", r.URL)
 		}
-		_, _ = w.Write([]byte(`{"items":[],"nextCursor":"` + crmOAuthSubject + `","scannedCount":2}`))
+		_, _ = w.Write([]byte(`{"items":[],"nextCursor":"` + crmOAuthContact + `","scannedCount":2}`))
 	})
-	page, err := c.Campaigns.Catalog(t.Context(), crmOAuthProject, CampaignCatalogOptions{Cursor: crmOAuthSubject, Name: "Привет & мир", Status: "draft", Limit: 2})
-	if err != nil || page.Items == nil || page.NextCursor != crmOAuthSubject {
+	page, err := c.Campaigns.Catalog(t.Context(), crmOAuthProject, CampaignCatalogOptions{Cursor: crmOAuthContact, Name: "Привет & мир", Status: "draft", Limit: 2})
+	if err != nil || page.Items == nil || page.NextCursor != crmOAuthContact {
 		t.Fatal(page, err)
 	}
-	if _, err := c.Campaigns.Catalog(t.Context(), crmOAuthSubject, CampaignCatalogOptions{}); err == nil {
+	if _, err := c.Campaigns.Catalog(t.Context(), crmOAuthContact, CampaignCatalogOptions{}); err == nil {
 		t.Fatal("foreign project accepted")
 	}
 	if _, err := c.Campaigns.Catalog(t.Context(), crmOAuthProject, CampaignCatalogOptions{Limit: 101}); err == nil {

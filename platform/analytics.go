@@ -39,8 +39,8 @@ type AnalyticsCapabilities struct {
 	Assignment                  string   `json:"assignment"`
 	EventTime                   string   `json:"eventTime"`
 	IndividualStorage           string   `json:"individualStorage"`
-	MaxAudiencesPerSubject      int      `json:"maxAudiencesPerSubject"`
-	MaxPartitionsPerSubject     int      `json:"maxPartitionsPerSubject"`
+	MaxAudiencesPerContact      int      `json:"maxAudiencesPerContact"`
+	MaxPartitionsPerContact     int      `json:"maxPartitionsPerContact"`
 	Consistency                 string   `json:"consistency"`
 	Completeness                string   `json:"completeness"`
 }
@@ -52,7 +52,7 @@ type AnalyticsDefinitionInput struct {
 	Name            string             `json:"name"`
 	Type            string             `json:"type,omitempty"`
 	Unit            string             `json:"unit,omitempty"`
-	StorePerSubject bool               `json:"storePerSubject,omitempty"`
+	StorePerContact bool               `json:"storePerContact,omitempty"`
 	Variants        []AnalyticsVariant `json:"variants,omitempty"`
 }
 type AnalyticsDefinition struct {
@@ -72,7 +72,7 @@ type AnalyticsAssignment struct {
 	PartitionID string `json:"partitionId"`
 	VariantID   string `json:"variantId"`
 }
-type AnalyticsSubject struct {
+type AnalyticsContact struct {
 	Audiences   []string              `json:"audiences"`
 	Assignments []AnalyticsAssignment `json:"assignments"`
 	Sequence    uint64                `json:"sequence"`
@@ -112,7 +112,7 @@ type AnalyticsIncrement struct {
 }
 type AnalyticsCommand struct {
 	OperationID    string                     `json:"operationId"`
-	SubjectID      string                     `json:"subjectId"`
+	ContactID      string                     `json:"contactId"`
 	JoinAudiences  []string                   `json:"joinAudiences,omitempty"`
 	AssignVariants []AnalyticsAssignment      `json:"assignVariants,omitempty"`
 	Increments     []AnalyticsIncrement       `json:"increments,omitempty"`
@@ -122,7 +122,7 @@ type AnalyticsReceipt struct {
 	OperationID      string                  `json:"operationId"`
 	AcceptedAt       time.Time               `json:"acceptedAt"`
 	EventIDs         []string                `json:"eventIds"`
-	SubjectSequence  uint64                  `json:"subjectSequence"`
+	ContactSequence  uint64                  `json:"contactSequence"`
 	StageAssignments []AnalyticsStageReceipt `json:"stageAssignments,omitempty"`
 }
 type AnalyticsDashboardPeriod struct {
@@ -290,25 +290,25 @@ func (a *AnalyticsClient) definition(ctx context.Context, project, experiment st
 	}
 	return out, e
 }
-func (a *AnalyticsClient) Subject(ctx context.Context, project, experiment, subject string) (AnalyticsSubject, error) {
-	var out AnalyticsSubject
-	p, e := analyticsPath(project, experiment, subject)
+func (a *AnalyticsClient) Contact(ctx context.Context, project, experiment, contact string) (AnalyticsContact, error) {
+	var out AnalyticsContact
+	p, e := analyticsPath(project, experiment, contact)
 	if e != nil {
 		return out, e
 	}
-	e = a.client.get(ctx, "analytics subject", p+"/subjects/"+subject, &out)
+	e = a.client.get(ctx, "analytics contact", p+"/contacts/"+contact, &out)
 	return out, e
 }
 
 var analyticsDecimal = regexp.MustCompile(`^(0|[1-9][0-9]*)$`)
 
-func (a *AnalyticsClient) IndividualValue(ctx context.Context, project, experiment, subject, metric string) (AnalyticsIndividualValue, error) {
+func (a *AnalyticsClient) IndividualValue(ctx context.Context, project, experiment, contact, metric string) (AnalyticsIndividualValue, error) {
 	var out AnalyticsIndividualValue
-	p, e := analyticsPath(project, experiment, subject, metric)
+	p, e := analyticsPath(project, experiment, contact, metric)
 	if e != nil {
 		return out, e
 	}
-	e = a.client.get(ctx, "individual analytics value", p+"/subjects/"+subject+"/metrics/"+metric, &out)
+	e = a.client.get(ctx, "individual analytics value", p+"/contacts/"+contact+"/metrics/"+metric, &out)
 	if e == nil && (!out.Stored || !analyticsDecimal.MatchString(out.Value)) {
 		e = ErrResponse
 	}
@@ -347,7 +347,7 @@ func (a *AnalyticsClient) Query(ctx context.Context, project, experiment string,
 }
 func (a *AnalyticsClient) Apply(ctx context.Context, project, experiment string, in AnalyticsCommand) (AnalyticsReceipt, error) {
 	var out AnalyticsReceipt
-	p, e := analyticsPath(project, experiment, in.SubjectID, in.OperationID)
+	p, e := analyticsPath(project, experiment, in.ContactID, in.OperationID)
 	if e != nil {
 		return out, e
 	}

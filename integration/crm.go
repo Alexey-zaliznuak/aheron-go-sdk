@@ -11,7 +11,7 @@ import (
 	"github.com/Alexey-zaliznuak/aheron-go-sdk/internal/httpclient"
 )
 
-// CRMClient reads and writes subject (lead) data in the platform CRM, authorized
+// CRMClient reads and writes contact data in the platform CRM, authorized
 // by CRMOAuth when configured, or an explicit user-created project API key. Paths are
 // relative to the configured CRMURL, which already carries the "/api/crm" gateway
 // prefix.
@@ -38,7 +38,7 @@ func (c *CRMClient) WithAPIKey(apiKey string) *CRMClient {
 	return &clone
 }
 
-// Field is a single (field, value) pair used in subject upserts. Field is a
+// Field is a single (field, value) pair used in contact upserts. Field is a
 // variable key, a built-in field ("displayName", "description") or a variable
 // definition UUID. Value is any JSON-encodable value (for built-in text fields
 // pass a string).
@@ -47,8 +47,8 @@ type Field struct {
 	Value any
 }
 
-// Subject is the CRM representation of a subject (lead).
-type Subject struct {
+// Contact is the CRM representation of a contact.
+type Contact struct {
 	ID          string    `json:"id"`
 	ProjectID   string    `json:"projectId"`
 	DisplayName *string   `json:"displayName,omitempty"`
@@ -56,11 +56,11 @@ type Subject struct {
 	CreatedAt   time.Time `json:"createdAt"`
 }
 
-// SubjectVariableValue is a stored (or default-derived) variable value on a
-// subject. The row has no id of its own: it is addressed by
-// (project, subject, definition).
-type SubjectVariableValue struct {
-	SubjectID            string          `json:"subjectId"`
+// ContactVariableValue is a stored (or default-derived) variable value on a
+// contact. The row has no id of its own: it is addressed by
+// (project, contact, definition).
+type ContactVariableValue struct {
+	ContactID            string          `json:"contactId"`
 	ProjectID            string          `json:"projectId"`
 	VariableDefinitionID string          `json:"variableDefinitionId"`
 	Value                json.RawMessage `json:"value"`
@@ -68,28 +68,28 @@ type SubjectVariableValue struct {
 	CreatedAt            time.Time       `json:"createdAt"`
 }
 
-// SubjectTag is a tag assignment addressed by (project, subject, tag).
-type SubjectTag struct {
+// ContactTag is a tag assignment addressed by (project, contact, tag).
+type ContactTag struct {
 	ProjectID string    `json:"projectId"`
-	SubjectID string    `json:"subjectId"`
+	ContactID string    `json:"contactId"`
 	TagID     string    `json:"tagId"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-// UpdateSubjectTagsParams applies an add/remove delta to a subject's tags.
-type UpdateSubjectTagsParams struct {
+// UpdateContactTagsParams applies an add/remove delta to a contact's tags.
+type UpdateContactTagsParams struct {
 	AddTags    []string `json:"addTags"`
 	RemoveTags []string `json:"removeTags"`
 }
 
-// UpsertSubjectParams locates a subject by the AND of all Find criteria: when
+// UpsertContactParams locates a contact by the AND of all Find criteria: when
 // none match it is created from Create; when exactly one matches (or
 // OnMultiple="first") it is updated from Update. Find must be non-empty.
-type UpsertSubjectParams struct {
+type UpsertContactParams struct {
 	Find   []Field
 	Create []Field
 	Update []Field
-	// OnMultiple controls behavior when Find matches more than one subject:
+	// OnMultiple controls behavior when Find matches more than one contact:
 	// "conflict" (default) fails; "first" updates the oldest match.
 	OnMultiple string
 	// IntegrationID scopes bare field-key resolution to an integration: a key in
@@ -101,12 +101,12 @@ type UpsertSubjectParams struct {
 	IntegrationID string
 }
 
-// UpsertSubjectResult reports whether a new subject was created and returns the
-// subject with its variable values.
-type UpsertSubjectResult struct {
+// UpsertContactResult reports whether a new contact was created and returns the
+// contact with its variable values.
+type UpsertContactResult struct {
 	Created bool                   `json:"created"`
-	Subject Subject                `json:"subject"`
-	Values  []SubjectVariableValue `json:"values"`
+	Contact Contact                `json:"contact"`
+	Values  []ContactVariableValue `json:"values"`
 }
 
 type fieldWire struct {
@@ -114,7 +114,7 @@ type fieldWire struct {
 	Value json.RawMessage `json:"value"`
 }
 
-type upsertSubjectBody struct {
+type upsertContactBody struct {
 	Find          []fieldWire `json:"find"`
 	Create        []fieldWire `json:"create,omitempty"`
 	Update        []fieldWire `json:"update,omitempty"`
@@ -122,72 +122,72 @@ type upsertSubjectBody struct {
 	IntegrationID string      `json:"integrationId,omitempty"`
 }
 
-// UpsertSubject creates or updates a subject. It is the primary way an
-// integration maps its external identity to a platform subject.
-func (c *CRMClient) UpsertSubject(ctx context.Context, projectID string, p UpsertSubjectParams) (UpsertSubjectResult, error) {
+// UpsertContact creates or updates a contact. It is the primary way an
+// integration maps its external identity to a platform contact.
+func (c *CRMClient) UpsertContact(ctx context.Context, projectID string, p UpsertContactParams) (UpsertContactResult, error) {
 	if projectID == "" {
-		return UpsertSubjectResult{}, fmt.Errorf("integration: UpsertSubject requires projectID")
+		return UpsertContactResult{}, fmt.Errorf("integration: UpsertContact requires projectID")
 	}
 	find, err := fieldsToWire(p.Find)
 	if err != nil {
-		return UpsertSubjectResult{}, err
+		return UpsertContactResult{}, err
 	}
 	create, err := fieldsToWire(p.Create)
 	if err != nil {
-		return UpsertSubjectResult{}, err
+		return UpsertContactResult{}, err
 	}
 	update, err := fieldsToWire(p.Update)
 	if err != nil {
-		return UpsertSubjectResult{}, err
+		return UpsertContactResult{}, err
 	}
 
-	body, err := json.Marshal(upsertSubjectBody{Find: find, Create: create, Update: update, OnMultiple: p.OnMultiple, IntegrationID: p.IntegrationID})
+	body, err := json.Marshal(upsertContactBody{Find: find, Create: create, Update: update, OnMultiple: p.OnMultiple, IntegrationID: p.IntegrationID})
 	if err != nil {
-		return UpsertSubjectResult{}, fmt.Errorf("integration: marshal upsert: %w", err)
+		return UpsertContactResult{}, fmt.Errorf("integration: marshal upsert: %w", err)
 	}
 
-	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/subjects/upsert", nil, body, false)
+	req, err := c.bearerRequest(http.MethodPost, "/projects/"+projectID+"/contacts/upsert", nil, body, false)
 	if err != nil {
-		return UpsertSubjectResult{}, err
+		return UpsertContactResult{}, err
 	}
 	resp, err := c.do(ctx, req)
 	if err != nil {
-		return UpsertSubjectResult{}, err
+		return UpsertContactResult{}, err
 	}
-	var out UpsertSubjectResult
+	var out UpsertContactResult
 	if err := json.Unmarshal(resp.Body, &out); err != nil {
-		return UpsertSubjectResult{}, c.decodeError("upsert response", err)
+		return UpsertContactResult{}, c.decodeError("upsert response", err)
 	}
 	return out, nil
 }
 
-// GetSubject fetches a subject by id.
-func (c *CRMClient) GetSubject(ctx context.Context, projectID, subjectID string) (Subject, error) {
-	if projectID == "" || subjectID == "" {
-		return Subject{}, fmt.Errorf("integration: GetSubject requires projectID and subjectID")
+// GetContact fetches a contact by id.
+func (c *CRMClient) GetContact(ctx context.Context, projectID, contactID string) (Contact, error) {
+	if projectID == "" || contactID == "" {
+		return Contact{}, fmt.Errorf("integration: GetContact requires projectID and contactID")
 	}
-	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/subjects/"+subjectID, nil, nil, true)
+	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/contacts/"+contactID, nil, nil, true)
 	if err != nil {
-		return Subject{}, err
+		return Contact{}, err
 	}
 	resp, err := c.do(ctx, req)
 	if err != nil {
-		return Subject{}, err
+		return Contact{}, err
 	}
-	var out Subject
+	var out Contact
 	if err := json.Unmarshal(resp.Body, &out); err != nil {
-		return Subject{}, c.decodeError("subject", err)
+		return Contact{}, c.decodeError("contact", err)
 	}
 	return out, nil
 }
 
-// ListSubjectVariables returns a subject's variable values (including synthetic
+// ListContactVariables returns a contact's variable values (including synthetic
 // defaults).
-func (c *CRMClient) ListSubjectVariables(ctx context.Context, projectID, subjectID string) ([]SubjectVariableValue, error) {
-	if projectID == "" || subjectID == "" {
-		return nil, fmt.Errorf("integration: ListSubjectVariables requires projectID and subjectID")
+func (c *CRMClient) ListContactVariables(ctx context.Context, projectID, contactID string) ([]ContactVariableValue, error) {
+	if projectID == "" || contactID == "" {
+		return nil, fmt.Errorf("integration: ListContactVariables requires projectID and contactID")
 	}
-	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/subjects/"+subjectID+"/variable-values", nil, nil, true)
+	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/contacts/"+contactID+"/variable-values", nil, nil, true)
 	if err != nil {
 		return nil, err
 	}
@@ -195,19 +195,19 @@ func (c *CRMClient) ListSubjectVariables(ctx context.Context, projectID, subject
 	if err != nil {
 		return nil, err
 	}
-	var out []SubjectVariableValue
+	var out []ContactVariableValue
 	if err := json.Unmarshal(resp.Body, &out); err != nil {
 		return nil, c.decodeError("variable values", err)
 	}
 	return out, nil
 }
 
-// ListSubjectTags returns the tags assigned to a subject.
-func (c *CRMClient) ListSubjectTags(ctx context.Context, projectID, subjectID string) ([]SubjectTag, error) {
-	if projectID == "" || subjectID == "" {
-		return nil, fmt.Errorf("integration: ListSubjectTags requires projectID and subjectID")
+// ListContactTags returns the tags assigned to a contact.
+func (c *CRMClient) ListContactTags(ctx context.Context, projectID, contactID string) ([]ContactTag, error) {
+	if projectID == "" || contactID == "" {
+		return nil, fmt.Errorf("integration: ListContactTags requires projectID and contactID")
 	}
-	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/subjects/"+subjectID+"/tags", nil, nil, true)
+	req, err := c.bearerRequest(http.MethodGet, "/projects/"+projectID+"/contacts/"+contactID+"/tags", nil, nil, true)
 	if err != nil {
 		return nil, err
 	}
@@ -215,24 +215,24 @@ func (c *CRMClient) ListSubjectTags(ctx context.Context, projectID, subjectID st
 	if err != nil {
 		return nil, err
 	}
-	var out []SubjectTag
+	var out []ContactTag
 	if err := json.Unmarshal(resp.Body, &out); err != nil {
-		return nil, c.decodeError("subject tags", err)
+		return nil, c.decodeError("contact tags", err)
 	}
 	return out, nil
 }
 
-// UpdateSubjectTags applies an add/remove delta and returns all remaining tag
+// UpdateContactTags applies an add/remove delta and returns all remaining tag
 // assignments. Adding an assigned tag or removing an absent tag is a no-op.
-func (c *CRMClient) UpdateSubjectTags(ctx context.Context, projectID, subjectID string, p UpdateSubjectTagsParams) ([]SubjectTag, error) {
-	if projectID == "" || subjectID == "" {
-		return nil, fmt.Errorf("integration: UpdateSubjectTags requires projectID and subjectID")
+func (c *CRMClient) UpdateContactTags(ctx context.Context, projectID, contactID string, p UpdateContactTagsParams) ([]ContactTag, error) {
+	if projectID == "" || contactID == "" {
+		return nil, fmt.Errorf("integration: UpdateContactTags requires projectID and contactID")
 	}
 	body, err := json.Marshal(p)
 	if err != nil {
-		return nil, fmt.Errorf("integration: marshal subject tags: %w", err)
+		return nil, fmt.Errorf("integration: marshal contact tags: %w", err)
 	}
-	req, err := c.bearerRequest(http.MethodPatch, "/projects/"+projectID+"/subjects/"+subjectID+"/tags", nil, body, true)
+	req, err := c.bearerRequest(http.MethodPatch, "/projects/"+projectID+"/contacts/"+contactID+"/tags", nil, body, true)
 	if err != nil {
 		return nil, err
 	}
@@ -240,9 +240,9 @@ func (c *CRMClient) UpdateSubjectTags(ctx context.Context, projectID, subjectID 
 	if err != nil {
 		return nil, err
 	}
-	var out []SubjectTag
+	var out []ContactTag
 	if err := json.Unmarshal(resp.Body, &out); err != nil {
-		return nil, c.decodeError("subject tags", err)
+		return nil, c.decodeError("contact tags", err)
 	}
 	return out, nil
 }
@@ -258,11 +258,11 @@ type variableValueWire struct {
 	Value                json.RawMessage `json:"value"`
 }
 
-// SetSubjectVariables upserts a batch of variable values on a subject (PUT). It
+// SetContactVariables upserts a batch of variable values on a contact (PUT). It
 // is idempotent, so it is retried on transient failures.
-func (c *CRMClient) SetSubjectVariables(ctx context.Context, projectID, subjectID string, values []VariableValue) ([]SubjectVariableValue, error) {
-	if projectID == "" || subjectID == "" {
-		return nil, fmt.Errorf("integration: SetSubjectVariables requires projectID and subjectID")
+func (c *CRMClient) SetContactVariables(ctx context.Context, projectID, contactID string, values []VariableValue) ([]ContactVariableValue, error) {
+	if projectID == "" || contactID == "" {
+		return nil, fmt.Errorf("integration: SetContactVariables requires projectID and contactID")
 	}
 	wire := make([]variableValueWire, 0, len(values))
 	for i, v := range values {
@@ -276,7 +276,7 @@ func (c *CRMClient) SetSubjectVariables(ctx context.Context, projectID, subjectI
 	if err != nil {
 		return nil, fmt.Errorf("integration: marshal variable values: %w", err)
 	}
-	req, err := c.bearerRequest(http.MethodPut, "/projects/"+projectID+"/subjects/"+subjectID+"/variable-values", nil, body, true)
+	req, err := c.bearerRequest(http.MethodPut, "/projects/"+projectID+"/contacts/"+contactID+"/variable-values", nil, body, true)
 	if err != nil {
 		return nil, err
 	}
@@ -284,7 +284,7 @@ func (c *CRMClient) SetSubjectVariables(ctx context.Context, projectID, subjectI
 	if err != nil {
 		return nil, err
 	}
-	var out []SubjectVariableValue
+	var out []ContactVariableValue
 	if len(resp.Body) > 0 {
 		if err := json.Unmarshal(resp.Body, &out); err != nil {
 			return nil, c.decodeError("variable values", err)
@@ -293,8 +293,8 @@ func (c *CRMClient) SetSubjectVariables(ctx context.Context, projectID, subjectI
 	return out, nil
 }
 
-// VariableDefinition is a subject variable definition in a project: a typed,
-// named slot (identified by Key) that subjects can carry values for.
+// VariableDefinition is a contact variable definition in a project: a typed,
+// named slot (identified by Key) that contacts can carry values for.
 type VariableDefinition struct {
 	ID           string          `json:"id"`
 	ProjectID    string          `json:"projectId"`
@@ -319,7 +319,7 @@ type ListVariableDefinitionsParams struct {
 	IntegrationID string
 }
 
-// ListVariableDefinitions returns the project's subject variable definitions,
+// ListVariableDefinitions returns the project's contact variable definitions,
 // optionally filtered by owner. Integrations use it to offer the author a
 // picker of existing variables (e.g. "save the reply into variable X") instead
 // of a free-form key that may silently not exist.
@@ -352,7 +352,7 @@ func (c *CRMClient) ListVariableDefinitions(ctx context.Context, projectID strin
 	return out, nil
 }
 
-// GetVariableDefinition returns one subject variable definition by id.
+// GetVariableDefinition returns one contact variable definition by id.
 func (c *CRMClient) GetVariableDefinition(ctx context.Context, projectID, definitionID string) (VariableDefinition, error) {
 	if projectID == "" || definitionID == "" {
 		return VariableDefinition{}, fmt.Errorf("integration: GetVariableDefinition requires projectID and definitionID")
@@ -372,7 +372,7 @@ func (c *CRMClient) GetVariableDefinition(ctx context.Context, projectID, defini
 	return out, nil
 }
 
-// CreateVariableDefinitionParams is the payload to create a subject variable
+// CreateVariableDefinitionParams is the payload to create a contact variable
 // definition. Name and Key are required. Type defaults to "string" server-side
 // when empty. DefaultValue, when non-nil, is JSON-encoded.
 type CreateVariableDefinitionParams struct {
@@ -392,7 +392,7 @@ type createVariableDefinitionBody struct {
 }
 
 // UpdateVariableDefinitionParams is a partial update of a project-owned
-// subject variable definition. Nil fields are left unchanged.
+// contact variable definition. Nil fields are left unchanged.
 type UpdateVariableDefinitionParams struct {
 	Name         *string
 	Key          *string
@@ -409,7 +409,7 @@ type updateVariableDefinitionBody struct {
 	DefaultValue json.RawMessage `json:"defaultValue,omitempty"`
 }
 
-// CreateVariableDefinition creates a subject variable definition in a project. It
+// CreateVariableDefinition creates a contact variable definition in a project. It
 // returns *APIError with status 409 when a definition with the same key already
 // exists; use EnsureVariableDefinition when you want that treated as success.
 func (c *CRMClient) CreateVariableDefinition(ctx context.Context, projectID string, p CreateVariableDefinitionParams) (VariableDefinition, error) {
@@ -455,7 +455,7 @@ func (c *CRMClient) CreateVariableDefinition(ctx context.Context, projectID stri
 	return out, nil
 }
 
-// UpdateVariableDefinition partially updates a project-owned subject variable
+// UpdateVariableDefinition partially updates a project-owned contact variable
 // definition. Integration-owned definitions are managed by their owner and
 // should not be passed to this method.
 func (c *CRMClient) UpdateVariableDefinition(ctx context.Context, projectID, definitionID string, p UpdateVariableDefinitionParams) (VariableDefinition, error) {
@@ -493,8 +493,8 @@ func (c *CRMClient) UpdateVariableDefinition(ctx context.Context, projectID, def
 	return out, nil
 }
 
-// DeleteVariableDefinition deletes a project-owned subject variable definition
-// and its stored subject values.
+// DeleteVariableDefinition deletes a project-owned contact variable definition
+// and its stored contact values.
 func (c *CRMClient) DeleteVariableDefinition(ctx context.Context, projectID, definitionID string) error {
 	if projectID == "" || definitionID == "" {
 		return fmt.Errorf("integration: DeleteVariableDefinition requires projectID and definitionID")
@@ -510,7 +510,7 @@ func (c *CRMClient) DeleteVariableDefinition(ctx context.Context, projectID, def
 // EnsureVariableDefinition creates a variable definition, treating an
 // already-exists conflict (HTTP 409) as success. It is idempotent, so it is safe
 // to call repeatedly (for example on every install or process start) to
-// guarantee a definition exists before upserting subjects by its key. It does
+// guarantee a definition exists before upserting contacts by its key. It does
 // not update an existing definition.
 func (c *CRMClient) EnsureVariableDefinition(ctx context.Context, projectID string, p CreateVariableDefinitionParams) error {
 	if _, err := c.CreateVariableDefinition(ctx, projectID, p); err != nil {
@@ -579,7 +579,7 @@ func (c *CRMClient) CreateIntegrationVariableDefinition(ctx context.Context, pro
 // EnsureIntegrationVariableDefinition creates an integration-owned variable
 // definition, treating an already-exists conflict (HTTP 409) as success. It is
 // idempotent, so it is safe to call repeatedly (for example on every install or
-// process start) to guarantee a definition exists before upserting subjects by
+// process start) to guarantee a definition exists before upserting contacts by
 // its key. It does not update an existing definition.
 func (c *CRMClient) EnsureIntegrationVariableDefinition(ctx context.Context, projectID, integrationID string, p CreateVariableDefinitionParams) error {
 	if _, err := c.CreateIntegrationVariableDefinition(ctx, projectID, integrationID, p); err != nil {
@@ -592,7 +592,7 @@ func (c *CRMClient) EnsureIntegrationVariableDefinition(ctx context.Context, pro
 	return nil
 }
 
-// Tag is a project tag that may be assigned to subjects.
+// Tag is a project tag that may be assigned to contacts.
 type Tag struct {
 	ID          string    `json:"id"`
 	ProjectID   string    `json:"projectId"`
@@ -694,7 +694,7 @@ func (c *CRMClient) UpdateTag(ctx context.Context, projectID, tagID string, p Up
 	return out, nil
 }
 
-// DeleteTag deletes a project tag and all of its subject assignments.
+// DeleteTag deletes a project tag and all of its contact assignments.
 func (c *CRMClient) DeleteTag(ctx context.Context, projectID, tagID string) error {
 	if projectID == "" || tagID == "" {
 		return fmt.Errorf("integration: DeleteTag requires projectID and tagID")

@@ -1,4 +1,4 @@
-package subjectevents
+package contactevents
 
 import (
 	"strings"
